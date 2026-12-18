@@ -7,6 +7,10 @@ import {
   profileUpdateSchema,
 } from "@/lib/auth/validation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import {
+  preferencesUpdateSchema,
+  profileIdentitySchema,
+} from "@/lib/workspace/validation";
 
 export interface WorkspaceActionState {
   status: "idle" | "error" | "success";
@@ -209,5 +213,159 @@ export async function adminUpdateUserRoleAction(
   return {
     status: "success",
     message: "User role and account status updated.",
+  };
+}
+
+export async function updateProfileIdentityAction(
+  _prevState: WorkspaceActionState,
+  formData: FormData,
+): Promise<WorkspaceActionState> {
+  const parsed = profileIdentitySchema.safeParse({
+    fullName: getStringField(formData, "fullName"),
+    organization: getStringField(formData, "organization"),
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: "Please review the identity fields below.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) {
+    return {
+      status: "error",
+      message: "Supabase is not configured for this environment.",
+    };
+  }
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return {
+      status: "error",
+      message: "Authentication required.",
+    };
+  }
+
+  const { error: profileError } = await supabase
+    .from("profiles")
+    .update({
+      full_name: parsed.data.fullName,
+      organization: parsed.data.organization,
+    })
+    .eq("id", user.id);
+
+  if (profileError) {
+    return {
+      status: "error",
+      message: profileError.message,
+    };
+  }
+
+  try {
+    await supabase.rpc("record_activity", {
+      p_action: "profile.identity_updated",
+      p_resource_type: "profiles",
+      p_resource_id: user.id,
+      p_metadata: {},
+    });
+  } catch {
+    // Non-blocking audit log.
+  }
+
+  revalidatePath("/profile");
+  revalidatePath("/dashboard");
+  revalidatePath("/workspace");
+
+  return {
+    status: "success",
+    message: "Profile identity saved.",
+  };
+}
+
+export async function updatePreferencesAction(
+  _prevState: WorkspaceActionState,
+  formData: FormData,
+): Promise<WorkspaceActionState> {
+  const parsed = preferencesUpdateSchema.safeParse({
+    theme: getStringField(formData, "theme") || "dark",
+    reducedMotion: getBooleanField(formData, "reducedMotion"),
+    stereoViewEnabled: getBooleanField(formData, "stereoViewEnabled"),
+    defaultExportFormat:
+      getStringField(formData, "defaultExportFormat") || "json",
+    emailNotifications: getBooleanField(formData, "emailNotifications"),
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: "Please review the preferences fields below.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) {
+    return {
+      status: "error",
+      message: "Supabase is not configured for this environment.",
+    };
+  }
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return {
+      status: "error",
+      message: "Authentication required.",
+    };
+  }
+
+  const { error: prefsError } = await supabase.from("user_preferences").upsert(
+    {
+      user_id: user.id,
+      theme: parsed.data.theme,
+      reduced_motion: parsed.data.reducedMotion,
+      stereo_view_enabled: parsed.data.stereoViewEnabled,
+      default_export_format: parsed.data.defaultExportFormat,
+      email_notifications: parsed.data.emailNotifications,
+    },
+    { onConflict: "user_id" },
+  );
+
+  if (prefsError) {
+    return {
+      status: "error",
+      message: prefsError.message,
+    };
+  }
+
+  try {
+    await supabase.rpc("record_activity", {
+      p_action: "preferences.updated",
+      p_resource_type: "user_preferences",
+      p_resource_id: user.id,
+      p_metadata: { theme: parsed.data.theme },
+    });
+  } catch {
+    // Non-blocking audit log.
+  }
+
+  revalidatePath("/settings");
+  revalidatePath("/profile");
+  revalidatePath("/dashboard");
+
+  return {
+    status: "success",
+    message: "Workspace preferences saved.",
   };
 }

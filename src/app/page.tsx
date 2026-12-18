@@ -1,6 +1,20 @@
-import { ArrowRight, BarChart3, LockKeyhole, Microscope, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  BarChart3,
+  Box,
+  DatabaseZap,
+  FileSpreadsheet,
+  Layers,
+  LockKeyhole,
+  Microscope,
+  ShieldCheck,
+} from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
+import {
+  AnatomySchematicIllustration,
+  WorkspaceTopologyIllustration,
+} from "@/components/landing/scientific-illustrations";
 import { BioScopeHeader } from "@/components/layout/bioscope-header";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,7 +32,7 @@ async function DynamicHeader() {
   );
 }
 
-async function HeroActions() {
+async function HeroButtons() {
   const { user } = await getAuthenticatedContext();
 
   if (user) {
@@ -32,10 +46,10 @@ async function HeroActions() {
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
         <Link
-          href="/profile"
+          href="/workspace"
           className="inline-flex h-11 items-center justify-center rounded-xl border border-cyan-400/30 bg-[#0b172c] px-6 text-sm font-medium text-slate-100 transition-colors hover:bg-cyan-400/10"
         >
-          Manage Profile
+          Research Workspace
         </Link>
       </div>
     );
@@ -44,100 +58,210 @@ async function HeroActions() {
   return (
     <div className="flex flex-col gap-3 sm:flex-row">
       <Link
-        href="/login"
+        href="/register"
         className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-cyan-400 px-6 text-sm font-semibold text-slate-950 transition-colors hover:bg-cyan-300"
       >
-        Sign in
+        Get Started
         <ArrowRight className="size-4" aria-hidden="true" />
       </Link>
       <Link
-        href="/register"
+        href="/login"
         className="inline-flex h-11 items-center justify-center rounded-xl border border-cyan-400/30 bg-[#0b172c] px-6 text-sm font-medium text-slate-100 transition-colors hover:bg-cyan-400/10"
       >
-        Create researcher account
+        Sign In
       </Link>
     </div>
   );
 }
 
+const CAPABILITIES = [
+  {
+    title: "User-Owned Research Projects",
+    description:
+      "Create, organize, search, and archive research projects scoped to your institutional account and explicit collaborator memberships.",
+    icon: Layers,
+  },
+  {
+    title: "Aggregate Non-Patient Reports",
+    description:
+      "Publish and review summary reports with strict privacy boundaries—BioScope does not store or accept individual patient records.",
+    icon: FileSpreadsheet,
+  },
+  {
+    title: "Real-Time Workspace Sync",
+    description:
+      "Authorized project and report updates synchronize through Supabase Realtime channels with resilient reconnect handling.",
+    icon: DatabaseZap,
+  },
+  {
+    title: "Educational Anatomy Roadmap",
+    description:
+      "Dedicated architecture prepared for interactive educational anatomy modules and optional stereo viewing in upcoming phases.",
+    icon: Box,
+  },
+];
+
 export default function HomePage() {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col overflow-x-hidden">
       <Suspense fallback={<BioScopeHeader />}>
         <DynamicHeader />
       </Suspense>
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-12 px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-        <section className="relative overflow-hidden rounded-3xl border border-cyan-400/20 bg-gradient-to-br from-[#0c1a33]/95 via-[#091529]/95 to-[#071222]/95 p-6 shadow-[0_25px_70px_rgba(2,10,24,0.75)] sm:p-10 lg:p-12">
-          <div className="max-w-3xl space-y-6">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-16 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+        {/* Hero Section */}
+        <section className="grid items-center gap-8 rounded-3xl border border-cyan-400/20 bg-gradient-to-br from-[#0c1a33]/95 via-[#091529]/95 to-[#071222]/95 p-6 shadow-[0_24px_64px_rgba(2,10,24,0.75)] sm:p-10 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-7">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="cyan">
                 <Microscope className="size-3.5" aria-hidden="true" />
-                BioScope Research Workspace
+                BioScope Platform
               </Badge>
               <Badge variant="teal">
                 <LockKeyhole className="size-3.5" aria-hidden="true" />
-                Row-Level Security Enabled
+                PostgreSQL RLS Enforced
               </Badge>
             </div>
 
-            <h1 className="text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl lg:text-5xl">
-              Aggregate research reporting &amp; educational anatomy,{" "}
+            <h1 className="text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl">
+              Scientific research reporting &amp; educational anatomy,{" "}
               <span className="bg-gradient-to-r from-cyan-300 to-teal-300 bg-clip-text text-transparent">
-                governed by role.
+                built on verifiable access control.
               </span>
             </h1>
 
-            <p className="max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
-              BioScope provides persistent research accounts, user-owned
-              aggregate reports, and database-enforced access control for
-              researchers, public health analysts, and administrators—without
-              storing individual patient records.
+            <p className="max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
+              BioScope unites persistent research project management,
+              role-authorized aggregate reporting, and an upcoming educational
+              anatomy viewer inside one privacy-first scientific workspace.
             </p>
 
             <Suspense
               fallback={
                 <div className="flex flex-col gap-3 sm:flex-row">
                   <Link
-                    href="/login"
+                    href="/register"
                     className="inline-flex h-11 items-center justify-center rounded-xl bg-cyan-400 px-6 text-sm font-semibold text-slate-950"
                   >
-                    Sign in
+                    Get Started
                   </Link>
                   <Link
-                    href="/register"
+                    href="/login"
                     className="inline-flex h-11 items-center justify-center rounded-xl border border-cyan-400/30 bg-[#0b172c] px-6 text-sm font-medium text-slate-100"
                   >
-                    Create researcher account
+                    Sign In
                   </Link>
                 </div>
               }
             >
-              <HeroActions />
+              <HeroButtons />
             </Suspense>
+          </div>
+
+          <div className="lg:col-span-5">
+            <AnatomySchematicIllustration />
           </div>
         </section>
 
-        <section aria-labelledby="rbac-roles-heading" className="space-y-5">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h2
-                id="rbac-roles-heading"
-                className="text-xl font-semibold tracking-tight text-slate-100"
-              >
-                Role-Based Access Architecture
-              </h2>
-              <p className="text-sm text-slate-400">
-                Permissions are enforced across Next.js server boundaries and
-                PostgreSQL Row Level Security policies.
-              </p>
-            </div>
-            <Link
-              href="/api/health"
-              className="font-mono text-xs text-cyan-300/90 hover:underline"
+        {/* Research Workspace & Interactive Anatomy Overview */}
+        <section
+          aria-labelledby="workspace-overview-heading"
+          className="grid items-center gap-8 lg:grid-cols-12"
+        >
+          <div className="order-2 lg:order-1 lg:col-span-5">
+            <WorkspaceTopologyIllustration />
+          </div>
+
+          <div className="order-1 space-y-4 lg:order-2 lg:col-span-7">
+            <Badge variant="teal">Workspace &amp; Anatomy Architecture</Badge>
+            <h2
+              id="workspace-overview-heading"
+              className="text-2xl font-semibold tracking-tight text-slate-100"
             >
-              System status: /api/health
-            </Link>
+              Structured from project creation to educational visualization
+            </h2>
+            <p className="text-sm leading-relaxed text-slate-300 sm:text-base">
+              Researchers organize multi-phase studies in the Research Workspace
+              while Public Health Analysts review explicitly authorized
+              aggregate summaries. Interactive 3D anatomy inspection and
+              evaluation workflows are reserved in the navigation shell as
+              upcoming modules so teams only interact with verified capabilities.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-cyan-400/15 bg-[#0a162b]/80 p-4">
+                <p className="text-xs font-semibold tracking-wide text-cyan-300 uppercase">
+                  Research Workspace
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                  Filterable project registry, live status transitions, archive
+                  controls, and member visibility enforced by database policies.
+                </p>
+              </div>
+              <div className="rounded-xl border border-teal-400/15 bg-[#0a162b]/80 p-4">
+                <p className="text-xs font-semibold tracking-wide text-teal-300 uppercase">
+                  Interactive Anatomy
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                  Layered educational reference schemas designed for browser and
+                  optional mobile stereo inspection without clinical diagnostic
+                  claims.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Platform Capabilities */}
+        <section aria-labelledby="capabilities-heading" className="space-y-5">
+          <div>
+            <h2
+              id="capabilities-heading"
+              className="text-2xl font-semibold tracking-tight text-slate-100"
+            >
+              Platform Capabilities
+            </h2>
+            <p className="text-sm text-slate-400">
+              Engineered for reproducible hackathon and institutional workflows.
+            </p>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {CAPABILITIES.map((cap) => {
+              const Icon = cap.icon;
+              return (
+                <Card key={cap.title} className="border-cyan-400/15 bg-[#0a162b]/90">
+                  <CardHeader className="pb-2">
+                    <div className="mb-2 flex size-9 items-center justify-center rounded-xl border border-cyan-400/25 bg-cyan-400/10 text-cyan-300">
+                      <Icon className="size-4" aria-hidden="true" />
+                    </div>
+                    <CardTitle className="text-sm font-semibold">
+                      {cap.title}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-xs leading-relaxed text-slate-300">
+                      {cap.description}
+                    </p>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Role-Based Access Architecture */}
+        <section aria-labelledby="rbac-roles-heading" className="space-y-5">
+          <div>
+            <h2
+              id="rbac-roles-heading"
+              className="text-2xl font-semibold tracking-tight text-slate-100"
+            >
+              Role-Based Access Control
+            </h2>
+            <p className="text-sm text-slate-400">
+              Least-privilege permissions verified across server actions and
+              Supabase Row Level Security.
+            </p>
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
@@ -170,6 +294,31 @@ export default function HomePage() {
           </div>
         </section>
       </main>
+
+      <footer className="border-t border-cyan-400/15 bg-[#050b17] py-8">
+        <div className="mx-auto flex w-full max-w-6xl flex-col items-start justify-between gap-4 px-4 text-xs text-slate-400 sm:flex-row sm:items-center sm:px-6 lg:px-8">
+          <div className="space-y-1">
+            <p className="font-semibold text-slate-200">
+              BioScope — Scientific Research &amp; Visualisation Platform
+            </p>
+            <p>
+              Educational anatomy &amp; aggregate reporting only. Does not accept
+              patient records.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-4 font-mono">
+            <Link href="/login" className="hover:text-cyan-300">
+              Sign In
+            </Link>
+            <Link href="/register" className="hover:text-cyan-300">
+              Get Started
+            </Link>
+            <Link href="/api/health" className="hover:text-cyan-300">
+              /api/health
+            </Link>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

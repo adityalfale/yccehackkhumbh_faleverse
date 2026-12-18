@@ -1,14 +1,18 @@
 import type { User } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import { hasPermission } from "@/lib/auth/rbac";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type {
   ActivityLogRow,
   ProfileRow,
+  ProjectMemberRow,
   ProjectRow,
   ResearchReportRow,
   UserPreferencesRow,
 } from "@/types/database";
+
+const uuidSchema = z.string().uuid();
 
 export interface AuthenticatedContext {
   configured: boolean;
@@ -121,12 +125,12 @@ export async function getDashboardWorkspaceData(
       .from("projects")
       .select("*")
       .order("updated_at", { ascending: false })
-      .limit(20),
+      .limit(50),
     supabase
       .from("research_reports")
       .select("*")
       .order("updated_at", { ascending: false })
-      .limit(20),
+      .limit(50),
   ]);
 
   if (projectsResult.error) {
@@ -173,5 +177,66 @@ export async function getDashboardWorkspaceData(
     managedUsers,
     activityLogs,
     queryErrors,
+  };
+}
+
+export interface ProjectDetailsData {
+  project: ProjectRow | null;
+  members: ProjectMemberRow[];
+  reports: ResearchReportRow[];
+  queryError: string | null;
+}
+
+/**
+ * Fetches an individual project with its authorized members and reports via RLS.
+ */
+export async function getProjectDetailsData(
+  projectId: string,
+  profile: ProfileRow | null,
+): Promise<ProjectDetailsData> {
+  if (!uuidSchema.safeParse(projectId).success) {
+    return {
+      project: null,
+      members: [],
+      reports: [],
+      queryError: null,
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase || !profile || !profile.is_active) {
+    return {
+      project: null,
+      members: [],
+      reports: [],
+      queryError: null,
+    };
+  }
+
+  const [projectRes, membersRes, reportsRes] = await Promise.all([
+    supabase.from("projects").select("*").eq("id", projectId).maybeSingle(),
+    supabase
+      .from("project_members")
+      .select("*")
+      .eq("project_id", projectId)
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("research_reports")
+      .select("*")
+      .eq("project_id", projectId)
+      .order("updated_at", { ascending: false }),
+  ]);
+
+  const errors = [
+    projectRes.error?.message,
+    membersRes.error?.message,
+    reportsRes.error?.message,
+  ].filter(Boolean);
+
+  return {
+    project: projectRes.data ?? null,
+    members: membersRes.data ?? [],
+    reports: reportsRes.data ?? [],
+    queryError: errors.length > 0 ? errors.join(" | ") : null,
   };
 }

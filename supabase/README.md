@@ -25,6 +25,8 @@ In **Authentication** -> **URL Configuration**:
   - `https://yccehackkhumbhfaleverse.vercel.app/reset-password`
   - `http://localhost:3000/auth/callback`
   - `http://localhost:3000/reset-password`
+  - `http://localhost:3001/auth/callback`
+  - `http://localhost:3001/reset-password`
 
 In **Authentication** -> **Providers** -> **Email**:
 - Enable **Email** provider.
@@ -53,3 +55,13 @@ where email = 'admin@example.com';
 ```
 
 Once one active `administrator` exists, that user can manage roles for other authorized users from `/dashboard`.
+
+## 5. Enable Supabase Realtime for Workspace Updates
+
+The dashboard and workspace subscribe to PostgreSQL changes on `public.projects` and `public.research_reports`. Ensure both tables are included in the `supabase_realtime` publication (either via **Database -> Publications -> supabase_realtime** in the Supabase Dashboard, or via SQL Editor):
+
+```sql
+alter publication supabase_realtime add table public.projects, public.research_reports;
+```
+
+Row Level Security still governs which authorized records are broadcast to subscribed authenticated clients.

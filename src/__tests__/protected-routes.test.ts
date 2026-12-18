@@ -33,6 +33,27 @@ describe("protected route and proxy behavior", () => {
       action: "redirect",
       destination: "/login?redirectTo=%2Fprofile&reason=unconfigured",
     });
+
+    for (const protectedPath of [
+      "/workspace",
+      "/projects/123",
+      "/history",
+      "/settings",
+      "/visualization",
+      "/evaluation",
+      "/assistant",
+    ]) {
+      expect(
+        evaluateRouteAccess({
+          pathname: protectedPath,
+          isAuthenticated: false,
+          supabaseConfigured: true,
+        }),
+      ).toEqual({
+        action: "redirect",
+        destination: `/login?redirectTo=${encodeURIComponent(protectedPath)}`,
+      });
+    }
   });
 
   it("redirects authenticated users from auth pages to /dashboard while allowing /reset-password", () => {

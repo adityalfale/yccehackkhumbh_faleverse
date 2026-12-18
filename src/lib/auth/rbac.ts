@@ -4,7 +4,17 @@ import {
   type UserRole,
 } from "@/types/auth";
 
-export const PROTECTED_ROUTES = ["/dashboard", "/profile"] as const;
+export const PROTECTED_ROUTES = [
+  "/dashboard",
+  "/workspace",
+  "/projects",
+  "/history",
+  "/profile",
+  "/settings",
+  "/visualization",
+  "/evaluation",
+  "/assistant",
+] as const;
 export const AUTH_ROUTES = [
   "/login",
   "/register",
