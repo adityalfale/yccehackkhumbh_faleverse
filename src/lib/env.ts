@@ -84,3 +84,41 @@ export function resolveAppOrigin(fallbackOrigin?: string): string {
 export function isDemoModeEnabled(): boolean {
   return process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 }
+
+/**
+ * Validates and returns the standalone mobile VR viewer URL.
+ * Rejects localhost/loopback addresses and non-HTTPS URLs so QR codes never embed local origins.
+ */
+export function resolveConfiguredVrUrl(explicitUrl?: string | null): string | null {
+  const candidate = (explicitUrl ?? process.env.NEXT_PUBLIC_VR_URL ?? "").trim();
+  if (!candidate) {
+    return null;
+  }
+
+  try {
+    const parsed = new URL(candidate);
+    const hostname = parsed.hostname.toLowerCase();
+    const isLoopback =
+      hostname === "localhost" ||
+      hostname === "127.0.0.1" ||
+      hostname === "0.0.0.0" ||
+      hostname === "::1" ||
+      hostname.endsWith(".local");
+    if (parsed.protocol !== "https:" || isLoopback) {
+      return null;
+    }
+    return parsed.toString().replace(/\/+$/, "");
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Server-only check for GEMINI_API_KEY configuration without reading or returning the secret.
+ */
+export function isGeminiConfigured(): boolean {
+  if (typeof window !== "undefined") {
+    return false;
+  }
+  return Boolean(process.env.GEMINI_API_KEY?.trim());
+}

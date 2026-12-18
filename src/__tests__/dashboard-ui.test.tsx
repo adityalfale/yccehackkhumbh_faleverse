@@ -86,13 +86,12 @@ describe("Phase 4 dashboard and workspace UI", () => {
     ).toBeDefined();
     expect(screen.getByText("Dr. Meera")).toBeDefined();
 
-    const vizItem = screen
-      .getByText("3D Anatomy Explorer")
-      .closest("span[aria-disabled='true']");
+    expect(
+      screen.getByRole("link", { name: "3D Anatomy Explorer" }),
+    ).toBeDefined();
     const aiItem = screen
       .getByText("AI Research Assistant")
       .closest("span[aria-disabled='true']");
-    expect(vizItem).not.toBeNull();
     expect(aiItem).not.toBeNull();
   });
 

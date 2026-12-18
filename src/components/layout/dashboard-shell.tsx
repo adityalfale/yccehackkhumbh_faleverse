@@ -42,9 +42,16 @@ import {
 import { cn } from "@/lib/utils";
 import { ROLE_LABELS, type UserRole } from "@/types/auth";
 
+export type DashboardNavGroup =
+  | "MAIN"
+  | "VISUALISATION"
+  | "INTELLIGENCE"
+  | "ACCOUNT";
+
 export interface DashboardNavItem {
   label: string;
   href: string;
+  group: DashboardNavGroup;
   iconKey:
     | "overview"
     | "workspace"
@@ -61,37 +68,72 @@ export interface DashboardNavItem {
   upcoming?: boolean;
 }
 
+export const DASHBOARD_NAV_GROUPS: DashboardNavGroup[] = [
+  "MAIN",
+  "VISUALISATION",
+  "INTELLIGENCE",
+  "ACCOUNT",
+];
+
 export const DASHBOARD_NAV_ITEMS: DashboardNavItem[] = [
-  { label: "Overview", href: "/dashboard", iconKey: "overview" },
-  { label: "Research Workspace", href: "/workspace", iconKey: "workspace" },
-  { label: "Nipah Knowledge Hub", href: "/knowledge", iconKey: "knowledge" },
-  { label: "Dataset Registry", href: "/datasets", iconKey: "datasets" },
+  { label: "Overview", href: "/dashboard", group: "MAIN", iconKey: "overview" },
   {
-    label: "Historical Surveillance",
-    href: "/surveillance",
-    iconKey: "surveillance",
+    label: "Research Workspace",
+    href: "/workspace",
+    group: "MAIN",
+    iconKey: "workspace",
+  },
+  {
+    label: "Nipah Knowledge Hub",
+    href: "/knowledge",
+    group: "MAIN",
+    iconKey: "knowledge",
+  },
+  {
+    label: "Dataset Registry",
+    href: "/datasets",
+    group: "MAIN",
+    iconKey: "datasets",
   },
   {
     label: "3D Anatomy Explorer",
     href: "/visualization",
+    group: "VISUALISATION",
     iconKey: "visualization",
-    upcoming: true,
+  },
+  {
+    label: "Historical Surveillance",
+    href: "/surveillance",
+    group: "VISUALISATION",
+    iconKey: "surveillance",
   },
   {
     label: "Evaluation Dashboard",
     href: "/evaluation",
+    group: "VISUALISATION",
     iconKey: "evaluation",
   },
   {
     label: "AI Research Assistant",
     href: "/assistant",
+    group: "INTELLIGENCE",
     iconKey: "assistant",
     upcoming: true,
   },
-  { label: "Report Centre", href: "/reports", iconKey: "reports" },
-  { label: "Research History", href: "/history", iconKey: "history" },
-  { label: "Profile", href: "/profile", iconKey: "profile" },
-  { label: "Settings", href: "/settings", iconKey: "settings" },
+  {
+    label: "Report Centre",
+    href: "/reports",
+    group: "INTELLIGENCE",
+    iconKey: "reports",
+  },
+  {
+    label: "Research History",
+    href: "/history",
+    group: "ACCOUNT",
+    iconKey: "history",
+  },
+  { label: "Profile", href: "/profile", group: "ACCOUNT", iconKey: "profile" },
+  { label: "Settings", href: "/settings", group: "ACCOUNT", iconKey: "settings" },
 ];
 
 function NavIcon({
@@ -325,64 +367,82 @@ export function DashboardShell({
             )}
           </div>
 
-          <nav aria-label="Dashboard navigation" className="space-y-1">
-            {DASHBOARD_NAV_ITEMS.map((item) => {
-              const isActive =
-                pathname === item.href ||
-                (item.href === "/workspace" && pathname.startsWith("/projects/"));
-
-              if (item.upcoming) {
-                return (
-                  <span
-                    key={item.href}
-                    aria-disabled="true"
-                    title={`${item.label} — Upcoming module`}
-                    className={cn(
-                      "flex cursor-not-allowed items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs text-slate-500 select-none",
-                      collapsed && "justify-center px-2",
-                    )}
-                  >
-                    <span className="flex min-w-0 items-center gap-2.5">
-                      <NavIcon iconKey={item.iconKey} className="size-4 shrink-0" />
-                      {!collapsed ? (
-                        <span className="truncate">{item.label}</span>
-                      ) : null}
-                    </span>
-                    {!collapsed ? (
-                      <span className="rounded-full border border-slate-700 bg-slate-900/80 px-1.5 py-0.5 font-mono text-[9px] tracking-wider text-slate-400 uppercase">
-                        Upcoming
-                      </span>
-                    ) : null}
-                  </span>
-                );
-              }
-
+          <nav aria-label="Dashboard navigation" className="space-y-4">
+            {DASHBOARD_NAV_GROUPS.map((groupName) => {
+              const items = DASHBOARD_NAV_ITEMS.filter(
+                (item) => item.group === groupName,
+              );
               return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  aria-current={isActive ? "page" : undefined}
-                  title={collapsed ? item.label : undefined}
-                  className={cn(
-                    "flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm font-medium transition-colors",
-                    collapsed && "justify-center px-2",
-                    isActive
-                      ? "border border-cyan-400/30 bg-cyan-400/12 text-cyan-200"
-                      : "text-slate-300 hover:bg-[#10203a] hover:text-slate-100",
-                  )}
-                >
-                  <NavIcon
-                    iconKey={item.iconKey}
-                    className={cn(
-                      "size-4 shrink-0",
-                      isActive ? "text-cyan-300" : "text-slate-400",
-                    )}
-                  />
+                <div key={groupName} className="space-y-1">
                   {!collapsed ? (
-                    <span className="truncate">{item.label}</span>
+                    <p className="px-2.5 pb-0.5 font-mono text-[10px] font-semibold tracking-widest text-slate-500 uppercase">
+                      {groupName}
+                    </p>
                   ) : null}
-                </Link>
+                  {items.map((item) => {
+                    const isActive =
+                      pathname === item.href ||
+                      (item.href === "/workspace" &&
+                        pathname.startsWith("/projects/"));
+
+                    if (item.upcoming) {
+                      return (
+                        <span
+                          key={item.href}
+                          aria-disabled="true"
+                          title={`${item.label} — Upcoming module`}
+                          className={cn(
+                            "flex cursor-not-allowed items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs text-slate-500 select-none",
+                            collapsed && "justify-center px-2",
+                          )}
+                        >
+                          <span className="flex min-w-0 items-center gap-2.5">
+                            <NavIcon
+                              iconKey={item.iconKey}
+                              className="size-4 shrink-0"
+                            />
+                            {!collapsed ? (
+                              <span className="truncate">{item.label}</span>
+                            ) : null}
+                          </span>
+                          {!collapsed ? (
+                            <span className="rounded-full border border-slate-700 bg-slate-900/80 px-1.5 py-0.5 font-mono text-[9px] tracking-wider text-slate-400 uppercase">
+                              Upcoming
+                            </span>
+                          ) : null}
+                        </span>
+                      );
+                    }
+
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setMobileMenuOpen(false)}
+                        aria-current={isActive ? "page" : undefined}
+                        title={collapsed ? item.label : undefined}
+                        className={cn(
+                          "flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm font-medium transition-colors",
+                          collapsed && "justify-center px-2",
+                          isActive
+                            ? "border border-cyan-400/30 bg-cyan-400/12 text-cyan-200"
+                            : "text-slate-300 hover:bg-[#10203a] hover:text-slate-100",
+                        )}
+                      >
+                        <NavIcon
+                          iconKey={item.iconKey}
+                          className={cn(
+                            "size-4 shrink-0",
+                            isActive ? "text-cyan-300" : "text-slate-400",
+                          )}
+                        />
+                        {!collapsed ? (
+                          <span className="truncate">{item.label}</span>
+                        ) : null}
+                      </Link>
+                    );
+                  })}
+                </div>
               );
             })}
           </nav>
