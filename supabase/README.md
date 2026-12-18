@@ -1,0 +1,55 @@
+# BioScope Supabase Setup & Migration Guide
+
+This directory contains version-controlled PostgreSQL migrations for BioScope. **Do not** run automated migrations against the remote database without reviewing them first.
+
+## 1. Apply the Initial Schema Migration
+
+1. Open your Supabase project dashboard (`https://supabase.com/dashboard`).
+2. Navigate to **SQL Editor** -> **New query**.
+3. Copy the full contents of `supabase/migrations/202612180001_initial_bioscope_schema.sql` and run it.
+4. Verify in **Table Editor** that all 6 tables exist with **RLS enabled**:
+   - `public.profiles`
+   - `public.projects`
+   - `public.project_members`
+   - `public.research_reports`
+   - `public.activity_logs`
+   - `public.user_preferences`
+
+## 2. Configure Supabase Authentication URLs
+
+In **Authentication** -> **URL Configuration**:
+
+- **Site URL**: `https://yccehackkhumbhfaleverse.vercel.app`
+- **Additional Redirect URLs**:
+  - `https://yccehackkhumbhfaleverse.vercel.app/auth/callback`
+  - `https://yccehackkhumbhfaleverse.vercel.app/reset-password`
+  - `http://localhost:3000/auth/callback`
+  - `http://localhost:3000/reset-password`
+
+In **Authentication** -> **Providers** -> **Email**:
+- Enable **Email** provider.
+- Enable **Confirm email** so registration requires email verification before session activation.
+
+## 3. Configure Environment Variables (Vercel & Local)
+
+Set these public environment variables in Vercel Project Settings and your local `.env.local` (never commit `.env.local`):
+
+```env
+NEXT_PUBLIC_APP_URL=https://yccehackkhumbhfaleverse.vercel.app
+NEXT_PUBLIC_SUPABASE_URL=https://imqiultkkvukpzqgeefl.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<your-supabase-publishable-key>
+```
+
+For local development, set `NEXT_PUBLIC_APP_URL=http://localhost:3000`. A `SUPABASE_SERVICE_ROLE_KEY` is **not** required for standard application functionality.
+
+## 4. Promote the First Administrator (Manual SQL Only)
+
+Self-registration strictly restricts users to `researcher` or `public_health_analyst` at both the application layer and the `handle_new_user()` database trigger. To promote an existing verified user to `administrator`, run this query in the Supabase SQL Editor:
+
+```sql
+update public.profiles
+set role = 'administrator'
+where email = 'admin@example.com';
+```
+
+Once one active `administrator` exists, that user can manage roles for other authorized users from `/dashboard`.

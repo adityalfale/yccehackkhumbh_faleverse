@@ -3,6 +3,11 @@ import { z } from "zod";
 const publicEnvSchema = z.object({
   NEXT_PUBLIC_APP_URL: z.string().url().optional().or(z.literal("")),
   NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional().or(z.literal("")),
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z
+    .string()
+    .min(1)
+    .optional()
+    .or(z.literal("")),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1).optional().or(z.literal("")),
 });
 
@@ -14,11 +19,14 @@ export interface PublicEnvConfig {
 
 /**
  * Parses public environment variables without throwing on unconfigured local setups.
+ * Supports both NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY and legacy NEXT_PUBLIC_SUPABASE_ANON_KEY.
  */
 export function getPublicEnvConfig(): PublicEnvConfig {
   const parsed = publicEnvSchema.safeParse({
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   });
 
@@ -30,10 +38,15 @@ export function getPublicEnvConfig(): PublicEnvConfig {
     };
   }
 
+  const supabaseKey =
+    parsed.data.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    parsed.data.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    null;
+
   return {
     appUrl: parsed.data.NEXT_PUBLIC_APP_URL || null,
     supabaseUrl: parsed.data.NEXT_PUBLIC_SUPABASE_URL || null,
-    supabaseAnonKey: parsed.data.NEXT_PUBLIC_SUPABASE_ANON_KEY || null,
+    supabaseAnonKey: supabaseKey,
   };
 }
 
@@ -49,4 +62,18 @@ export function getEnvReadiness(): {
     supabaseConfigured: Boolean(config.supabaseUrl && config.supabaseAnonKey),
     appUrlConfigured: Boolean(config.appUrl),
   };
+}
+
+/**
+ * Resolves the public application origin used for auth email verification and password reset callbacks.
+ */
+export function resolveAppOrigin(fallbackOrigin?: string): string {
+  const { appUrl } = getPublicEnvConfig();
+  if (appUrl) {
+    return appUrl.replace(/\/+$/, "");
+  }
+  if (fallbackOrigin) {
+    return fallbackOrigin.replace(/\/+$/, "");
+  }
+  return "http://localhost:3000";
 }
