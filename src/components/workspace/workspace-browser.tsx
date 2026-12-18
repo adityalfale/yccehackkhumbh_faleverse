@@ -2,7 +2,7 @@
 
 import { Archive, ArchiveRestore, Eye, FolderPlus, Search } from "lucide-react";
 import Link from "next/link";
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useMemo, useState, type FormEvent } from "react";
 import {
   toggleArchiveProjectAction,
   type ProjectActionState,
@@ -18,6 +18,8 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ProjectCreateForm } from "@/components/workspace/project-create-form";
+import type { DemoSession } from "@/lib/demo/session";
+import { toggleArchiveDemoProjectInStorage } from "@/lib/demo/storage";
 import { RESEARCH_DOMAIN_LABELS } from "@/lib/workspace/validation";
 import type { UserRole } from "@/types/auth";
 import type { ProjectRow, ResearchReportRow } from "@/types/database";
@@ -26,8 +28,10 @@ const ARCHIVE_INITIAL: ProjectActionState = { status: "idle", message: "" };
 
 function QuickArchiveButton({
   project,
+  demoSession = null,
 }: {
   project: ProjectRow;
+  demoSession?: DemoSession | null;
 }) {
   const [state, action, isPending] = useActionState(
     toggleArchiveProjectAction,
@@ -35,8 +39,18 @@ function QuickArchiveButton({
   );
   const nextStatus = project.status === "archived" ? "active" : "archived";
 
+  function handleDemoArchive(event: FormEvent<HTMLFormElement>) {
+    if (!demoSession) return;
+    event.preventDefault();
+    toggleArchiveDemoProjectInStorage(demoSession, project.id, nextStatus);
+  }
+
   return (
-    <form action={action} className="flex items-center gap-2">
+    <form
+      action={demoSession ? undefined : action}
+      onSubmit={demoSession ? handleDemoArchive : undefined}
+      className="flex items-center gap-2"
+    >
       <input type="hidden" name="projectId" value={project.id} />
       <input type="hidden" name="nextStatus" value={nextStatus} />
       <Button
@@ -76,6 +90,7 @@ interface WorkspaceBrowserProps {
   canCreateProject: boolean;
   initialQuery?: string;
   initialShowCreate?: boolean;
+  demoSession?: DemoSession | null;
 }
 
 export function WorkspaceBrowser({
@@ -86,6 +101,7 @@ export function WorkspaceBrowser({
   canCreateProject,
   initialQuery = "",
   initialShowCreate = false,
+  demoSession = null,
 }: WorkspaceBrowserProps) {
   const [query, setQuery] = useState(initialQuery);
   const [statusFilter, setStatusFilter] = useState<
@@ -177,12 +193,13 @@ export function WorkspaceBrowser({
               Create New Research Project
             </CardTitle>
             <CardDescription>
-              Projects persist directly to Supabase under your Researcher or
-              Administrator account.
+              {demoSession
+                ? "Demo projects persist in browser localStorage and stay isolated from live Supabase tables."
+                : "Projects persist directly to Supabase under your Researcher or Administrator account."}
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <ProjectCreateForm />
+            <ProjectCreateForm demoSession={demoSession} />
           </CardContent>
         </Card>
       ) : null}
@@ -280,7 +297,10 @@ export function WorkspaceBrowser({
                           Details
                         </Link>
                         {canMutate ? (
-                          <QuickArchiveButton project={project} />
+                          <QuickArchiveButton
+                            project={project}
+                            demoSession={demoSession}
+                          />
                         ) : null}
                       </div>
                     </div>

@@ -17,6 +17,7 @@ import {
   Radio,
   Search,
   Settings,
+  Trash2,
   User,
   X,
 } from "lucide-react";
@@ -30,6 +31,12 @@ import {
   useBioScopeRealtime,
   type RealtimeConnectionStatus,
 } from "@/hooks/use-bioscope-realtime";
+import type { DemoSession } from "@/lib/demo/session";
+import {
+  clearDemoWorkspaceData,
+  DEMO_WORKSPACE_EVENT,
+  readDemoWorkspace,
+} from "@/lib/demo/storage";
 import { cn } from "@/lib/utils";
 import { ROLE_LABELS, type UserRole } from "@/types/auth";
 
@@ -155,6 +162,8 @@ interface DashboardShellProps {
   reducedMotion?: boolean;
   initialSearch?: string;
   enableRealtime?: boolean;
+  isDemoMode?: boolean;
+  demoSession?: DemoSession | null;
   children: ReactNode;
 }
 
@@ -167,6 +176,8 @@ export function DashboardShell({
   reducedMotion = false,
   initialSearch = "",
   enableRealtime = true,
+  isDemoMode = false,
+  demoSession = null,
   children,
 }: DashboardShellProps) {
   const pathname = usePathname();
@@ -175,11 +186,36 @@ export function DashboardShell({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState(initialSearch);
+  const [demoOverrideName, setDemoOverrideName] = useState<string | null>(null);
+  const [demoOverrideMotion, setDemoOverrideMotion] = useState<boolean | null>(
+    null,
+  );
   const profileMenuRef = useRef<HTMLDivElement | null>(null);
 
-  const realtime = useBioScopeRealtime(enableRealtime);
-  const displayName = (userName ?? "").trim() || userEmail;
-  const initials = getInitials(userName, userEmail);
+  const realtime = useBioScopeRealtime(enableRealtime && !isDemoMode);
+  const resolvedName = demoOverrideName ?? userName;
+  const resolvedReducedMotion = demoOverrideMotion ?? reducedMotion;
+  const displayName = (resolvedName ?? "").trim() || userEmail;
+  const initials = getInitials(resolvedName, userEmail);
+
+  useEffect(() => {
+    if (!isDemoMode || !demoSession) {
+      return;
+    }
+
+    function syncDemoMeta() {
+      if (!demoSession) return;
+      const state = readDemoWorkspace(demoSession);
+      setDemoOverrideName(state.fullName);
+      setDemoOverrideMotion(state.preferences.reduced_motion);
+    }
+
+    syncDemoMeta();
+    window.addEventListener(DEMO_WORKSPACE_EVENT, syncDemoMeta);
+    return () => {
+      window.removeEventListener(DEMO_WORKSPACE_EVENT, syncDemoMeta);
+    };
+  }, [isDemoMode, demoSession]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -351,7 +387,7 @@ export function DashboardShell({
   }
 
   return (
-    <MotionConfig reducedMotion={reducedMotion ? "always" : "user"}>
+    <MotionConfig reducedMotion={resolvedReducedMotion ? "always" : "user"}>
       <div className="flex min-h-screen w-full overflow-x-hidden bg-background text-foreground">
         {/* Desktop Sidebar */}
         <aside
@@ -435,7 +471,13 @@ export function DashboardShell({
                   </div>
                 </form>
 
-                <RealtimePill status={realtime.status} />
+                {isDemoMode ? (
+                  <Badge variant="amber" className="text-[10px]">
+                    Demo Mode
+                  </Badge>
+                ) : (
+                  <RealtimePill status={realtime.status} />
+                )}
 
                 <div ref={profileMenuRef} className="relative">
                   <button
@@ -477,6 +519,11 @@ export function DashboardShell({
                         <p className="truncate font-mono text-[11px] text-slate-400">
                           {userEmail}
                         </p>
+                        {isDemoMode ? (
+                          <p className="mt-0.5 text-[10px] text-amber-300/90">
+                            Unverified demo display email
+                          </p>
+                        ) : null}
                         {role ? (
                           <Badge variant="teal" className="mt-1.5 text-[10px]">
                             {ROLE_LABELS[role]}
@@ -503,6 +550,20 @@ export function DashboardShell({
                           <Settings className="size-3.5 text-cyan-300" aria-hidden="true" />
                           Settings
                         </Link>
+                        {isDemoMode && demoSession ? (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              clearDemoWorkspaceData(demoSession);
+                              setProfileMenuOpen(false);
+                            }}
+                            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-amber-200 hover:bg-amber-500/10"
+                          >
+                            <Trash2 className="size-3.5" aria-hidden="true" />
+                            Clear demo data
+                          </button>
+                        ) : null}
                         <form action={signOutAction}>
                           <button
                             type="submit"

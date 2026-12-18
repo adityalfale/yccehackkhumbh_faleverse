@@ -11,12 +11,20 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DemoSettingsView } from "@/components/workspace/demo-settings-view";
 import { PreferencesForm } from "@/components/workspace/preferences-form";
 import { requireAuthenticatedContext } from "@/lib/auth/server";
 
 async function SettingsContent() {
-  const { user, profile, preferences } =
-    await requireAuthenticatedContext("/settings");
+  const context = await requireAuthenticatedContext("/settings");
+  if (context.isDemoMode && context.demoSession) {
+    return <DemoSettingsView demoSession={context.demoSession} />;
+  }
+  if (!context.user) {
+    return null;
+  }
+
+  const { user, profile, preferences } = context;
   const role = profile?.role ?? null;
 
   return (

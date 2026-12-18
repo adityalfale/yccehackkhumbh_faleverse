@@ -20,17 +20,19 @@ export async function UpcomingModulePage({
   title: string;
   description: string;
 }) {
-  const { user, profile, preferences } =
+  const { user, profile, preferences, isDemoMode, demoSession } =
     await requireAuthenticatedContext(routePath);
 
   return (
     <DashboardShell
       pageTitle={title}
       pageSubtitle="Reserved upcoming BioScope module"
-      userEmail={user.email ?? ""}
-      userName={profile?.full_name ?? null}
-      role={profile?.role ?? null}
+      userEmail={user?.email ?? demoSession?.email ?? ""}
+      userName={profile?.full_name ?? demoSession?.fullName ?? null}
+      role={profile?.role ?? demoSession?.role ?? null}
       reducedMotion={preferences?.reduced_motion ?? false}
+      isDemoMode={isDemoMode}
+      demoSession={demoSession}
     >
       <Card className="border-cyan-400/20">
         <CardHeader>

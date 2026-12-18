@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/card";
 import { ActivityChart } from "@/components/workspace/activity-chart";
 import { AdminUserManagement } from "@/components/workspace/admin-user-management";
+import { DemoDashboardView } from "@/components/workspace/demo-dashboard-view";
 import { hasPermission } from "@/lib/auth/rbac";
 import {
   getDashboardWorkspaceData,
@@ -54,8 +55,15 @@ function formatDisplayTimestamp(isoString: string | null): string {
 }
 
 async function DashboardContent() {
-  const { user, profile, preferences, schemaError } =
-    await requireAuthenticatedContext("/dashboard");
+  const context = await requireAuthenticatedContext("/dashboard");
+  if (context.isDemoMode && context.demoSession) {
+    return <DemoDashboardView demoSession={context.demoSession} />;
+  }
+  if (!context.user) {
+    return null;
+  }
+
+  const { user, profile, preferences, schemaError } = context;
   const workspace = await getDashboardWorkspaceData(profile);
   const role = profile?.role ?? null;
   const canCreateProject = hasPermission(role, "projects:create");

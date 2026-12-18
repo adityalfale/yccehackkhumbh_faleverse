@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DemoProjectDetailView } from "@/components/workspace/demo-project-detail-view";
 import { ProjectEditForm } from "@/components/workspace/project-edit-form";
 import {
   getProjectDetailsData,
@@ -27,6 +28,18 @@ async function ProjectDetailsContent({
     params,
     requireAuthenticatedContext("/workspace"),
   ]);
+
+  if (context.isDemoMode && context.demoSession) {
+    return (
+      <DemoProjectDetailView
+        demoSession={context.demoSession}
+        projectId={id}
+      />
+    );
+  }
+  if (!context.user) {
+    return null;
+  }
 
   const role = context.profile?.role ?? null;
   const details = await getProjectDetailsData(id, context.profile);

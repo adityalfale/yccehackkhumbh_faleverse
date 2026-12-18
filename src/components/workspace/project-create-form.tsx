@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { FolderPlus, Loader2 } from "lucide-react";
 import {
   createProjectAction,
@@ -11,7 +11,10 @@ import { AuthFeedback } from "@/components/auth/auth-feedback";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { DemoSession } from "@/lib/demo/session";
+import { createDemoProjectInStorage } from "@/lib/demo/storage";
 import {
+  createProjectSchema,
   RESEARCH_DOMAIN_LABELS,
   RESEARCH_DOMAINS,
 } from "@/lib/workspace/validation";
@@ -23,27 +26,67 @@ const INITIAL_STATE: ProjectActionState = {
 
 export function ProjectCreateForm({
   onCreated,
+  demoSession = null,
 }: {
   onCreated?: () => void;
+  demoSession?: DemoSession | null;
 }) {
-  const [state, formAction, isPending] = useActionState(
+  const [serverState, formAction, isPending] = useActionState(
     createProjectAction,
     INITIAL_STATE,
   );
+  const [demoState, setDemoState] = useState<ProjectActionState>(INITIAL_STATE);
   const formRef = useRef<HTMLFormElement | null>(null);
 
   useEffect(() => {
-    if (state.status === "success") {
+    if (serverState.status === "success") {
       formRef.current?.reset();
       onCreated?.();
     }
-  }, [state.status, onCreated]);
+  }, [serverState.status, onCreated]);
 
+  const state = demoSession ? demoState : serverState;
   const titleError = state.fieldErrors?.title?.[0];
   const descriptionError = state.fieldErrors?.description?.[0];
 
+  function handleDemoSubmit(event: FormEvent<HTMLFormElement>) {
+    if (!demoSession) return;
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const parsed = createProjectSchema.safeParse({
+      title: String(formData.get("title") ?? ""),
+      description: String(formData.get("description") ?? ""),
+      researchDomain: String(formData.get("researchDomain") ?? "general_anatomy"),
+      status: String(formData.get("status") ?? "active"),
+    });
+
+    if (!parsed.success) {
+      setDemoState({
+        status: "error",
+        message: "Please review the project fields below.",
+        fieldErrors: parsed.error.flatten().fieldErrors,
+      });
+      return;
+    }
+
+    const { project } = createDemoProjectInStorage(demoSession, parsed.data);
+    formRef.current?.reset();
+    setDemoState({
+      status: "success",
+      message: `Demo project "${project.title}" saved in browser storage.`,
+      projectId: project.id,
+    });
+    onCreated?.();
+  }
+
   return (
-    <form ref={formRef} action={formAction} className="space-y-4" noValidate>
+    <form
+      ref={formRef}
+      action={demoSession ? undefined : formAction}
+      onSubmit={demoSession ? handleDemoSubmit : undefined}
+      className="space-y-4"
+      noValidate
+    >
       <AuthFeedback status={state.status} message={state.message} />
 
       {state.status === "success" && state.projectId ? (

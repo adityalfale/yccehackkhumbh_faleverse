@@ -9,12 +9,14 @@ interface BioScopeHeaderProps {
   authenticated?: boolean;
   userEmail?: string | null;
   role?: UserRole | null;
+  isDemoMode?: boolean;
 }
 
 export function BioScopeHeader({
   authenticated = false,
   userEmail = null,
   role = null,
+  isDemoMode = false,
 }: BioScopeHeaderProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-cyan-400/15 bg-[#060d1b]/85 backdrop-blur-md">
@@ -42,6 +44,11 @@ export function BioScopeHeader({
         >
           {authenticated ? (
             <>
+              {isDemoMode ? (
+                <Badge variant="amber" className="text-[10px]">
+                  Demo Mode
+                </Badge>
+              ) : null}
               {role ? (
                 <Badge variant="teal" className="hidden md:inline-flex">
                   <ShieldCheck className="size-3.5" aria-hidden="true" />

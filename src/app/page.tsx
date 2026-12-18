@@ -22,20 +22,22 @@ import { getAuthenticatedContext } from "@/lib/auth/server";
 import { ROLE_DESCRIPTIONS, ROLE_LABELS, USER_ROLES } from "@/types/auth";
 
 async function DynamicHeader() {
-  const { user, profile } = await getAuthenticatedContext();
+  const { user, profile, isDemoMode, demoSession } =
+    await getAuthenticatedContext();
   return (
     <BioScopeHeader
-      authenticated={Boolean(user)}
-      userEmail={user?.email ?? null}
-      role={profile?.role ?? null}
+      authenticated={Boolean(user || (isDemoMode && demoSession))}
+      userEmail={user?.email ?? demoSession?.email ?? null}
+      role={profile?.role ?? demoSession?.role ?? null}
+      isDemoMode={isDemoMode}
     />
   );
 }
 
 async function HeroButtons() {
-  const { user } = await getAuthenticatedContext();
+  const { user, isDemoMode, demoSession } = await getAuthenticatedContext();
 
-  if (user) {
+  if (user || (isDemoMode && demoSession)) {
     return (
       <div className="flex flex-col gap-3 sm:flex-row">
         <Link

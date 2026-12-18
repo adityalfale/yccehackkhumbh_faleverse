@@ -1,7 +1,14 @@
 import type { User } from "@supabase/supabase-js";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { hasPermission } from "@/lib/auth/rbac";
+import {
+  DEMO_SESSION_COOKIE,
+  parseDemoSessionCookie,
+  type DemoSession,
+} from "@/lib/demo/session";
+import { isDemoModeEnabled } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type {
   ActivityLogRow,
@@ -20,6 +27,8 @@ export interface AuthenticatedContext {
   profile: ProfileRow | null;
   preferences: UserPreferencesRow | null;
   schemaError: string | null;
+  isDemoMode: boolean;
+  demoSession: DemoSession | null;
 }
 
 export interface DashboardWorkspaceData {
@@ -30,18 +39,31 @@ export interface DashboardWorkspaceData {
   queryErrors: string[];
 }
 
+async function readDemoSessionFromCookies(): Promise<DemoSession | null> {
+  if (!isDemoModeEnabled()) {
+    return null;
+  }
+
+  const cookieStore = await cookies();
+  return parseDemoSessionCookie(cookieStore.get(DEMO_SESSION_COOKIE)?.value);
+}
+
 /**
- * Reads the current Supabase-authenticated user, profile, and preferences on the server.
+ * Reads the current Supabase-authenticated user or an isolated Demo Mode session on the server.
+ * Real Supabase sessions always take precedence and never mix with demo state.
  */
 export async function getAuthenticatedContext(): Promise<AuthenticatedContext> {
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
+    const demoSession = await readDemoSessionFromCookies();
     return {
       configured: false,
       user: null,
       profile: null,
       preferences: null,
       schemaError: null,
+      isDemoMode: Boolean(demoSession),
+      demoSession,
     };
   }
 
@@ -51,12 +73,15 @@ export async function getAuthenticatedContext(): Promise<AuthenticatedContext> {
   } = await supabase.auth.getUser();
 
   if (authError || !user) {
+    const demoSession = await readDemoSessionFromCookies();
     return {
       configured: true,
       user: null,
       profile: null,
       preferences: null,
       schemaError: null,
+      isDemoMode: Boolean(demoSession),
+      demoSession,
     };
   }
 
@@ -76,29 +101,28 @@ export async function getAuthenticatedContext(): Promise<AuthenticatedContext> {
     profile: profile ?? null,
     preferences: preferences ?? null,
     schemaError: profileError ? profileError.message : null,
+    isDemoMode: false,
+    demoSession: null,
   };
 }
 
 /**
- * Enforces an authenticated session on the server, redirecting unauthenticated callers to /login.
+ * Enforces an authenticated Supabase session or an isolated Demo Mode session on the server.
  */
 export async function requireAuthenticatedContext(
   redirectTo = "/dashboard",
-): Promise<AuthenticatedContext & { user: User }> {
+): Promise<AuthenticatedContext> {
   const context = await getAuthenticatedContext();
+
+  if (context.user || (context.isDemoMode && context.demoSession)) {
+    return context;
+  }
 
   if (!context.configured) {
     redirect(`/login?reason=unconfigured&redirectTo=${encodeURIComponent(redirectTo)}`);
   }
 
-  if (!context.user) {
-    redirect(`/login?redirectTo=${encodeURIComponent(redirectTo)}`);
-  }
-
-  return {
-    ...context,
-    user: context.user,
-  };
+  redirect(`/login?redirectTo=${encodeURIComponent(redirectTo)}`);
 }
 
 /**
