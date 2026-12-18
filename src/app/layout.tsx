@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "BioScope — Research Report & Educational Anatomy Workspace",
+  title: "BioScope — Nipah Research Intelligence Platform",
   description:
-    "Secure research report workspace with role-based access control, aggregate public health insights, and educational anatomy.",
+    "Authorised Nipah virus public health research workspace for published evidence, historical aggregate surveillance, evaluation synthesis, and educational anatomy.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

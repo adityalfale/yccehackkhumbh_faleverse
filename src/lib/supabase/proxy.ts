@@ -1,7 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isAuthRoute, isProtectedRoute } from "@/lib/auth/rbac";
-import { getPublicEnvConfig } from "@/lib/env";
+import {
+  DEMO_SESSION_COOKIE,
+  parseDemoSessionCookie,
+} from "@/lib/demo/session";
+import { getPublicEnvConfig, isDemoModeEnabled } from "@/lib/env";
 import type { Database } from "@/types/database";
 
 export interface RouteAccessDecision {
@@ -16,10 +20,19 @@ export function evaluateRouteAccess(params: {
   pathname: string;
   isAuthenticated: boolean;
   supabaseConfigured: boolean;
+  isDemoSession?: boolean;
 }): RouteAccessDecision {
-  const { pathname, isAuthenticated, supabaseConfigured } = params;
+  const {
+    pathname,
+    isAuthenticated,
+    supabaseConfigured,
+    isDemoSession = false,
+  } = params;
 
-  if (isProtectedRoute(pathname) && (!supabaseConfigured || !isAuthenticated)) {
+  const hasValidAccess =
+    (supabaseConfigured && isAuthenticated) || isDemoSession;
+
+  if (isProtectedRoute(pathname) && !hasValidAccess) {
     const search = new URLSearchParams({ redirectTo: pathname });
     if (!supabaseConfigured) {
       search.set("reason", "unconfigured");
@@ -30,7 +43,7 @@ export function evaluateRouteAccess(params: {
     };
   }
 
-  if (isAuthRoute(pathname) && supabaseConfigured && isAuthenticated) {
+  if (isAuthRoute(pathname) && hasValidAccess) {
     return {
       action: "redirect",
       destination: "/dashboard",
@@ -41,19 +54,24 @@ export function evaluateRouteAccess(params: {
 }
 
 /**
- * Refreshes Supabase SSR session cookies and enforces protected/auth route redirects.
+ * Refreshes Supabase SSR session cookies, recognizes isolated Demo Mode sessions when enabled,
+ * and enforces protected/auth route redirects.
  */
 export async function updateSessionAndGuardRoutes(
   request: NextRequest,
 ): Promise<NextResponse> {
   const pathname = request.nextUrl.pathname;
   const { supabaseUrl, supabaseAnonKey } = getPublicEnvConfig();
+  const demoSession = isDemoModeEnabled()
+    ? parseDemoSessionCookie(request.cookies.get(DEMO_SESSION_COOKIE)?.value)
+    : null;
 
   if (!supabaseUrl || !supabaseAnonKey) {
     const decision = evaluateRouteAccess({
       pathname,
       isAuthenticated: false,
       supabaseConfigured: false,
+      isDemoSession: Boolean(demoSession),
     });
 
     if (decision.action === "redirect" && decision.destination) {
@@ -91,6 +109,7 @@ export async function updateSessionAndGuardRoutes(
     pathname,
     isAuthenticated: Boolean(user),
     supabaseConfigured: true,
+    isDemoSession: !user && Boolean(demoSession),
   });
 
   if (decision.action === "redirect" && decision.destination) {

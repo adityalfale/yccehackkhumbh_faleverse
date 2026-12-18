@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DemoHistoryView } from "@/components/workspace/demo-history-view";
 import { hasPermission } from "@/lib/auth/rbac";
 import {
   getDashboardWorkspaceData,
@@ -19,8 +20,15 @@ import {
 import { buildActivityTimeline } from "@/lib/workspace/analytics";
 
 async function HistoryContent() {
-  const { user, profile, preferences } =
-    await requireAuthenticatedContext("/history");
+  const context = await requireAuthenticatedContext("/history");
+  if (context.isDemoMode && context.demoSession) {
+    return <DemoHistoryView demoSession={context.demoSession} />;
+  }
+  if (!context.user) {
+    return null;
+  }
+
+  const { user, profile, preferences } = context;
   const workspace = await getDashboardWorkspaceData(profile);
   const role = profile?.role ?? null;
   const timeline = buildActivityTimeline(
@@ -28,6 +36,7 @@ async function HistoryContent() {
     workspace.reports,
     workspace.activityLogs,
     30,
+    workspace.publications,
   );
   const canViewAuditLogs = hasPermission(role, "audit_logs:view");
 

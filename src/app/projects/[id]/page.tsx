@@ -1,4 +1,4 @@
-import { ArrowLeft, FileText, Users } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
@@ -11,7 +11,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { ProjectEditForm } from "@/components/workspace/project-edit-form";
+import { DemoProjectDetailView } from "@/components/workspace/demo-project-detail-view";
+import { ProjectDetailTabs } from "@/components/workspace/project-detail-tabs";
 import {
   getProjectDetailsData,
   requireAuthenticatedContext,
@@ -27,6 +28,18 @@ async function ProjectDetailsContent({
     params,
     requireAuthenticatedContext("/workspace"),
   ]);
+
+  if (context.isDemoMode && context.demoSession) {
+    return (
+      <DemoProjectDetailView
+        demoSession={context.demoSession}
+        projectId={id}
+      />
+    );
+  }
+  if (!context.user) {
+    return null;
+  }
 
   const role = context.profile?.role ?? null;
   const details = await getProjectDetailsData(id, context.profile);
@@ -70,7 +83,7 @@ async function ProjectDetailsContent({
   return (
     <DashboardShell
       pageTitle={project.title}
-      pageSubtitle={`Slug: ${project.slug}`}
+      pageSubtitle={RESEARCH_DOMAIN_LABELS[project.research_domain]}
       userEmail={context.user.email ?? ""}
       userName={context.profile?.full_name ?? null}
       role={role}
@@ -103,106 +116,15 @@ async function ProjectDetailsContent({
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        <Card className="border-cyan-400/20 lg:col-span-7">
-          <CardHeader>
-            <CardTitle className="text-base">
-              {canEdit ? "Edit Project Settings" : "Project Overview"}
-            </CardTitle>
-            <CardDescription>
-              {canEdit
-                ? "Update title, domain, status, description, or archive state."
-                : "Read-only project view. Only the owner or an Administrator can edit this project."}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {canEdit ? (
-              <ProjectEditForm project={project} />
-            ) : (
-              <div className="space-y-3 text-sm text-slate-300">
-                <p>{project.description || "No description provided."}</p>
-                <p className="font-mono text-xs text-slate-400">
-                  Last updated: {new Date(project.updated_at).toISOString()}
-                </p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <div className="space-y-6 lg:col-span-5">
-          <Card className="border-cyan-400/15">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Users className="size-4 text-cyan-300" aria-hidden="true" />
-                Project Members ({details.members.length})
-              </CardTitle>
-              <CardDescription>
-                Collaborators explicitly assigned via project_members.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {details.members.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-cyan-400/20 bg-[#081224]/60 p-4 text-xs text-slate-400">
-                  No additional collaborators assigned yet. Project owner retains
-                  full access.
-                </p>
-              ) : (
-                <ul className="space-y-2">
-                  {details.members.map((member) => (
-                    <li
-                      key={member.id}
-                      className="flex items-center justify-between rounded-xl border border-cyan-400/10 bg-[#081224]/70 px-3 py-2 text-xs"
-                    >
-                      <span className="truncate font-mono text-slate-300">
-                        {member.user_id}
-                      </span>
-                      <Badge variant="slate">{member.member_role}</Badge>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card className="border-cyan-400/15">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <FileText className="size-4 text-teal-300" aria-hidden="true" />
-                Project Reports ({details.reports.length})
-              </CardTitle>
-              <CardDescription>
-                Authorised aggregate reports linked to this project.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {details.reports.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-cyan-400/20 bg-[#081224]/60 p-4 text-xs text-slate-400">
-                  No aggregate reports attached to this project yet.
-                </p>
-              ) : (
-                <ul className="space-y-2">
-                  {details.reports.map((report) => (
-                    <li
-                      key={report.id}
-                      className="rounded-xl border border-cyan-400/10 bg-[#081224]/70 p-3 text-xs"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-medium text-slate-100">
-                          {report.title}
-                        </span>
-                        <Badge variant="teal">{report.visibility}</Badge>
-                      </div>
-                      {report.summary ? (
-                        <p className="mt-1 text-slate-400">{report.summary}</p>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+      <ProjectDetailTabs
+        project={project}
+        members={details.members}
+        publications={details.publications}
+        notes={details.notes}
+        surveillance={details.surveillance}
+        reports={details.reports}
+        canEdit={canEdit}
+      />
     </DashboardShell>
   );
 }
@@ -213,7 +135,7 @@ export default function ProjectDetailPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense fallback={<PageLoading label="Loading project details..." />}>
+    <Suspense fallback={<PageLoading label="Loading project workspace..." />}>
       <ProjectDetailsContent params={params} />
     </Suspense>
   );

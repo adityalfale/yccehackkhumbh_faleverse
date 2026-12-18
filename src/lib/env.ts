@@ -77,3 +77,10 @@ export function resolveAppOrigin(fallbackOrigin?: string): string {
   }
   return "http://localhost:3000";
 }
+
+/**
+ * Returns true only when hackathon demo mode is explicitly enabled via NEXT_PUBLIC_DEMO_MODE=true.
+ */
+export function isDemoModeEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+}

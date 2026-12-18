@@ -1,6 +1,6 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   forgotPasswordSchema,
@@ -9,7 +9,12 @@ import {
   resetPasswordSchema,
   sanitizeRedirectPath,
 } from "@/lib/auth/validation";
-import { resolveAppOrigin } from "@/lib/env";
+import {
+  DEMO_SESSION_COOKIE,
+  demoLoginSchema,
+  serializeDemoSessionCookie,
+} from "@/lib/demo/session";
+import { isDemoModeEnabled, resolveAppOrigin } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export interface AuthActionState {
@@ -279,7 +284,77 @@ export async function resetPasswordAction(
   };
 }
 
+export async function enterDemoModeAction(
+  _prevState: AuthActionState,
+  formData: FormData,
+): Promise<AuthActionState> {
+  if (!isDemoModeEnabled()) {
+    return {
+      status: "error",
+      message: "Hackathon Demo Mode is disabled in this environment.",
+    };
+  }
+
+  const parsed = demoLoginSchema.safeParse({
+    fullName: getStringField(formData, "fullName"),
+    email: getStringField(formData, "email"),
+    role: getStringField(formData, "role"),
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: "Please enter a valid name, email address, and demo role.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  if (supabase) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (user) {
+      return {
+        status: "error",
+        message:
+          "An authenticated BioScope account is already active. Sign out before entering Demo Mode.",
+      };
+    }
+  }
+
+  const demoSession = {
+    sessionId: `demo-${crypto.randomUUID()}`,
+    fullName: parsed.data.fullName,
+    email: parsed.data.email,
+    role: parsed.data.role,
+    createdAt: new Date().toISOString(),
+  };
+
+  const cookieStore = await cookies();
+  cookieStore.set(
+    DEMO_SESSION_COOKIE,
+    serializeDemoSessionCookie(demoSession),
+    {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      secure: process.env.NODE_ENV === "production",
+      maxAge: 60 * 60 * 12,
+    },
+  );
+
+  const destination = sanitizeRedirectPath(
+    getStringField(formData, "redirectTo"),
+    "/dashboard",
+  );
+  redirect(destination);
+}
+
 export async function signOutAction(): Promise<never> {
+  const cookieStore = await cookies();
+  cookieStore.delete(DEMO_SESSION_COOKIE);
+
   const supabase = await createSupabaseServerClient();
   if (supabase) {
     const {

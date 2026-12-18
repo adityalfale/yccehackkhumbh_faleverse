@@ -1,12 +1,12 @@
 import {
   Activity,
   AlertTriangle,
-  ArrowRight,
+  BookOpen,
   Clock,
   FileText,
   FolderGit2,
   FolderPlus,
-  Settings,
+  PlusCircle,
   ShieldCheck,
   UserCog,
 } from "lucide-react";
@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/card";
 import { ActivityChart } from "@/components/workspace/activity-chart";
 import { AdminUserManagement } from "@/components/workspace/admin-user-management";
+import { DemoDashboardView } from "@/components/workspace/demo-dashboard-view";
 import { hasPermission } from "@/lib/auth/rbac";
 import {
   getDashboardWorkspaceData,
@@ -32,7 +33,7 @@ import {
 import {
   buildActivitySeries,
   buildActivityTimeline,
-  computeDashboardMetrics,
+  computeExtendedDashboardMetrics,
 } from "@/lib/workspace/analytics";
 import { RESEARCH_DOMAIN_LABELS } from "@/lib/workspace/validation";
 import { ROLE_DESCRIPTIONS, ROLE_LABELS } from "@/types/auth";
@@ -54,17 +55,25 @@ function formatDisplayTimestamp(isoString: string | null): string {
 }
 
 async function DashboardContent() {
-  const { user, profile, preferences, schemaError } =
-    await requireAuthenticatedContext("/dashboard");
+  const context = await requireAuthenticatedContext("/dashboard");
+  if (context.isDemoMode && context.demoSession) {
+    return <DemoDashboardView demoSession={context.demoSession} />;
+  }
+  if (!context.user) {
+    return null;
+  }
+
+  const { user, profile, preferences, schemaError } = context;
   const workspace = await getDashboardWorkspaceData(profile);
   const role = profile?.role ?? null;
   const canCreateProject = hasPermission(role, "projects:create");
   const canManageUsers =
     Boolean(profile?.is_active) && hasPermission(role, "users:manage");
 
-  const metrics = computeDashboardMetrics(
+  const metrics = computeExtendedDashboardMetrics(
     workspace.projects,
     workspace.reports,
+    workspace.publications,
     workspace.activityLogs,
   );
   const chartSeries = buildActivitySeries(
@@ -75,27 +84,28 @@ async function DashboardContent() {
     workspace.projects,
     workspace.reports,
     workspace.activityLogs,
-    8,
+    6,
+    workspace.publications,
   );
 
   const displayName =
-    profile?.full_name?.trim() || user.email || "BioScope Member";
+    profile?.full_name?.trim() || "BioScope Researcher";
 
   return (
     <DashboardShell
       pageTitle="Overview"
-      pageSubtitle={`Signed in as ${displayName}`}
+      pageSubtitle="Nipah Virus Public Health Research Workspace"
       userEmail={user.email ?? ""}
       userName={profile?.full_name ?? null}
       role={role}
       reducedMotion={preferences?.reduced_motion ?? false}
     >
       {/* Welcome Banner + Quick Actions */}
-      <section className="flex flex-col justify-between gap-4 rounded-2xl border border-cyan-400/20 bg-gradient-to-r from-[#0c1a33]/95 via-[#0a162c]/95 to-[#081326]/95 p-5 sm:flex-row sm:items-center sm:p-6">
+      <section className="flex flex-col justify-between gap-4 rounded-2xl border border-cyan-400/20 bg-gradient-to-r from-[#0c1a33]/95 via-[#0a162c]/95 to-[#081326]/95 p-5 sm:p-6">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-xl font-semibold tracking-tight text-slate-50 sm:text-2xl">
-              Welcome back, {displayName}
+              Welcome, {displayName}
             </h2>
             {role ? (
               <Badge variant="teal">
@@ -104,34 +114,50 @@ async function DashboardContent() {
               </Badge>
             ) : null}
           </div>
-          <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">
-            {role ? ROLE_DESCRIPTIONS[role] : "Workspace role profile pending."}
+          <p className="max-w-2xl text-xs leading-relaxed text-slate-300 sm:text-sm">
+            {role
+              ? ROLE_DESCRIPTIONS[role]
+              : "Organise Nipah virus evidence, surveillance summaries, and research reports."}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           {canCreateProject ? (
             <Link
               href="/workspace?new=1"
               className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-cyan-400 px-3.5 text-xs font-semibold text-slate-950 transition-colors hover:bg-cyan-300"
             >
               <FolderPlus className="size-3.5" aria-hidden="true" />
-              New Project
+              Create Research Project
             </Link>
           ) : null}
           <Link
-            href="/workspace"
+            href="/knowledge#add-publication"
             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-cyan-400/30 bg-[#081224] px-3.5 text-xs font-medium text-slate-100 hover:bg-cyan-400/10"
           >
-            Workspace
-            <ArrowRight className="size-3.5" aria-hidden="true" />
+            <PlusCircle className="size-3.5 text-cyan-300" aria-hidden="true" />
+            Add Publication
           </Link>
           <Link
-            href="/settings"
+            href="/knowledge"
             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-cyan-400/20 bg-[#081224] px-3.5 text-xs font-medium text-slate-200 hover:bg-cyan-400/10"
           >
-            <Settings className="size-3.5" aria-hidden="true" />
-            Settings
+            <BookOpen className="size-3.5 text-teal-300" aria-hidden="true" />
+            Explore Research Evidence
+          </Link>
+          <Link
+            href="/surveillance"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-cyan-400/20 bg-[#081224] px-3.5 text-xs font-medium text-slate-200 hover:bg-cyan-400/10"
+          >
+            <Activity className="size-3.5 text-cyan-300" aria-hidden="true" />
+            View Surveillance Trends
+          </Link>
+          <Link
+            href="/reports"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-cyan-400/20 bg-[#081224] px-3.5 text-xs font-medium text-slate-200 hover:bg-cyan-400/10"
+          >
+            <FileText className="size-3.5 text-teal-300" aria-hidden="true" />
+            Generate Report
           </Link>
         </div>
       </section>
@@ -151,11 +177,8 @@ async function DashboardContent() {
             </p>
             {!profile ? (
               <p>
-                No profile row was found for this authenticated user yet. Ensure{" "}
-                <code className="font-mono">
-                  supabase/migrations/202612180001_initial_bioscope_schema.sql
-                </code>{" "}
-                is applied.
+                No profile row was found for this authenticated user yet. Ensure
+                the Phase 3 and Phase 5 SQL migrations are applied.
               </p>
             ) : null}
             {schemaError ? <p>{schemaError}</p> : null}
@@ -174,7 +197,7 @@ async function DashboardContent() {
         <Card className="border-cyan-400/15">
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center justify-between text-xs font-medium text-slate-300">
-              <span>Accessible Projects</span>
+              <span>Total Research Projects</span>
               <FolderGit2 className="size-4 text-cyan-300" aria-hidden="true" />
             </CardTitle>
           </CardHeader>
@@ -183,7 +206,7 @@ async function DashboardContent() {
               {metrics.totalProjects}
             </p>
             <p className="mt-1 text-xs text-slate-400">
-              Owned or shared via project membership
+              {metrics.recentlyUpdatedProjectsCount} updated in the last 7 days
             </p>
           </CardContent>
         </Card>
@@ -191,8 +214,25 @@ async function DashboardContent() {
         <Card className="border-cyan-400/15">
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center justify-between text-xs font-medium text-slate-300">
-              <span>Accessible Reports</span>
-              <FileText className="size-4 text-teal-300" aria-hidden="true" />
+              <span>Saved Publications</span>
+              <BookOpen className="size-4 text-teal-300" aria-hidden="true" />
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="font-mono text-2xl font-semibold text-slate-50">
+              {metrics.savedPublications}
+            </p>
+            <p className="mt-1 text-xs text-slate-400">
+              Linked Nipah virus references
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-cyan-400/15">
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center justify-between text-xs font-medium text-slate-300">
+              <span>Research Reports</span>
+              <FileText className="size-4 text-cyan-300" aria-hidden="true" />
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -208,24 +248,7 @@ async function DashboardContent() {
         <Card className="border-cyan-400/15">
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center justify-between text-xs font-medium text-slate-300">
-              <span>Updated Last 7 Days</span>
-              <Activity className="size-4 text-cyan-300" aria-hidden="true" />
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="font-mono text-2xl font-semibold text-slate-50">
-              {metrics.recentlyUpdatedProjectsCount}
-            </p>
-            <p className="mt-1 text-xs text-slate-400">
-              Projects modified in the past 7 days
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-cyan-400/15">
-          <CardHeader className="pb-2">
-            <CardTitle className="flex items-center justify-between text-xs font-medium text-slate-300">
-              <span>Last Activity</span>
+              <span>Last Research Activity</span>
               <Clock className="size-4 text-teal-300" aria-hidden="true" />
             </CardTitle>
           </CardHeader>
@@ -234,7 +257,7 @@ async function DashboardContent() {
               {formatDisplayTimestamp(metrics.lastActivityAt)}
             </p>
             <p className="mt-1 text-xs text-slate-400">
-              Latest timestamp from database records
+              Latest stored workspace update
             </p>
           </CardContent>
         </Card>
@@ -246,7 +269,7 @@ async function DashboardContent() {
           <CardHeader>
             <CardTitle className="text-base">Report &amp; Project Activity</CardTitle>
             <CardDescription>
-              Daily distribution derived strictly from live database timestamps.
+              Daily distribution derived strictly from stored records.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -260,8 +283,8 @@ async function DashboardContent() {
         <Card className="border-cyan-400/15 lg:col-span-5">
           <CardHeader className="flex flex-row items-center justify-between gap-2">
             <div>
-              <CardTitle className="text-base">Recent Activity Timeline</CardTitle>
-              <CardDescription>Latest authorized workspace events</CardDescription>
+              <CardTitle className="text-base">Recent Activity</CardTitle>
+              <CardDescription>Latest authorised research events</CardDescription>
             </div>
             <Link
               href="/history"
@@ -272,14 +295,22 @@ async function DashboardContent() {
           </CardHeader>
           <CardContent>
             {timeline.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-cyan-400/20 bg-[#081224]/60 p-6 text-center">
+              <div className="space-y-3 rounded-xl border border-dashed border-cyan-400/20 bg-[#081224]/60 p-5 text-center">
                 <p className="text-sm font-medium text-slate-200">
-                  No recent activity
+                  Start your Nipah research workspace
                 </p>
-                <p className="mt-1 text-xs text-slate-400">
-                  Project creations, updates, and authorized reports will appear
-                  here chronologically.
+                <p className="text-xs text-slate-400">
+                  Explore authoritative WHO/CDC/NCDC references or create a
+                  project to begin tracking activity.
                 </p>
+                <div className="flex flex-wrap justify-center gap-2 pt-1">
+                  <Link
+                    href="/knowledge"
+                    className="inline-flex h-8 items-center rounded-lg border border-cyan-400/30 px-3 text-xs font-medium text-cyan-200 hover:bg-cyan-400/10"
+                  >
+                    Open Knowledge Hub
+                  </Link>
+                </div>
               </div>
             ) : (
               <ol className="space-y-2.5">
@@ -322,26 +353,26 @@ async function DashboardContent() {
           <div>
             <CardTitle className="text-base">Recent Projects</CardTitle>
             <CardDescription>
-              Recently updated projects visible to your role.
+              Recently updated Nipah research studies visible to your role.
             </CardDescription>
           </div>
           <Link
             href="/workspace"
             className="text-xs font-medium text-cyan-300 hover:underline"
           >
-            Manage in Research Workspace &rarr;
+            Open Research Workspace &rarr;
           </Link>
         </CardHeader>
         <CardContent>
           {workspace.projects.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-cyan-400/20 bg-[#081224]/60 p-8 text-center">
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-cyan-400/20 bg-[#081224]/60 p-6 text-center">
               <p className="text-sm font-medium text-slate-200">
                 No research projects yet
               </p>
               <p className="mt-1 max-w-md text-xs text-slate-400">
                 {canCreateProject
-                  ? "Create your first research project in the workspace to begin organizing studies."
-                  : "Projects explicitly shared with your account will appear in this table."}
+                  ? "Create a project to save Nipah publications, notes, and aggregate surveillance CSV imports."
+                  : "Projects explicitly shared with your account will appear here."}
               </p>
               {canCreateProject ? (
                 <Link
@@ -349,7 +380,7 @@ async function DashboardContent() {
                   className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg bg-cyan-400 px-4 text-xs font-semibold text-slate-950 hover:bg-cyan-300"
                 >
                   <FolderPlus className="size-3.5" aria-hidden="true" />
-                  Create Project
+                  Create Research Project
                 </Link>
               ) : null}
             </div>
@@ -371,9 +402,6 @@ async function DashboardContent() {
                       <td className="py-3 pr-3">
                         <p className="font-medium text-slate-100">
                           {project.title}
-                        </p>
-                        <p className="font-mono text-[11px] text-slate-400">
-                          {project.slug}
                         </p>
                       </td>
                       <td className="py-3 pr-3 text-slate-300">
@@ -400,7 +428,7 @@ async function DashboardContent() {
                           href={`/projects/${project.id}`}
                           className="font-medium text-cyan-300 hover:underline"
                         >
-                          Inspect
+                          Open
                         </Link>
                       </td>
                     </tr>
@@ -422,8 +450,7 @@ async function DashboardContent() {
                 Administrator: User &amp; Role Management
               </CardTitle>
               <CardDescription>
-                Manage authorized user roles and activation states. Enforced by
-                server actions and PostgreSQL RLS.
+                Manage authorised user roles and account activation.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -441,7 +468,7 @@ async function DashboardContent() {
                 Administrator: Authorised Activity Logs
               </CardTitle>
               <CardDescription>
-                Immutable security and workspace audit events.
+                Security and workspace audit events.
               </CardDescription>
             </CardHeader>
             <CardContent>

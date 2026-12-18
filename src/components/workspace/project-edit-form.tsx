@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState, type FormEvent } from "react";
 import { Archive, ArchiveRestore, Loader2, Save } from "lucide-react";
 import {
   toggleArchiveProjectAction,
@@ -11,10 +11,16 @@ import { AuthFeedback } from "@/components/auth/auth-feedback";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { DemoSession } from "@/lib/demo/session";
+import {
+  toggleArchiveDemoProjectInStorage,
+  updateDemoProjectInStorage,
+} from "@/lib/demo/storage";
 import {
   PROJECT_STATUSES,
   RESEARCH_DOMAIN_LABELS,
   RESEARCH_DOMAINS,
+  updateProjectSchema,
 } from "@/lib/workspace/validation";
 import type { ProjectRow } from "@/types/database";
 
@@ -23,23 +29,88 @@ const INITIAL_STATE: ProjectActionState = {
   message: "",
 };
 
-export function ProjectEditForm({ project }: { project: ProjectRow }) {
-  const [editState, editAction, isEditing] = useActionState(
+export function ProjectEditForm({
+  project,
+  demoSession = null,
+}: {
+  project: ProjectRow;
+  demoSession?: DemoSession | null;
+}) {
+  const [serverEditState, editAction, isEditing] = useActionState(
     updateProjectAction,
     INITIAL_STATE,
   );
-  const [archiveState, archiveAction, isArchiving] = useActionState(
+  const [serverArchiveState, archiveAction, isArchiving] = useActionState(
     toggleArchiveProjectAction,
     INITIAL_STATE,
   );
+  const [demoEditState, setDemoEditState] =
+    useState<ProjectActionState>(INITIAL_STATE);
+  const [demoArchiveState, setDemoArchiveState] =
+    useState<ProjectActionState>(INITIAL_STATE);
+
+  const editState = demoSession ? demoEditState : serverEditState;
+  const archiveState = demoSession ? demoArchiveState : serverArchiveState;
 
   const nextArchiveStatus =
     project.status === "archived" ? "active" : "archived";
   const titleError = editState.fieldErrors?.title?.[0];
 
+  function handleDemoEditSubmit(event: FormEvent<HTMLFormElement>) {
+    if (!demoSession) return;
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const parsed = updateProjectSchema.safeParse({
+      projectId: project.id,
+      title: String(formData.get("title") ?? ""),
+      description: String(formData.get("description") ?? ""),
+      researchDomain: String(formData.get("researchDomain") ?? project.research_domain),
+      status: String(formData.get("status") ?? project.status),
+    });
+
+    if (!parsed.success) {
+      setDemoEditState({
+        status: "error",
+        message: "Please review the project fields below.",
+        fieldErrors: parsed.error.flatten().fieldErrors,
+      });
+      return;
+    }
+
+    updateDemoProjectInStorage(demoSession, parsed.data);
+    setDemoEditState({
+      status: "success",
+      message: "Demo project changes saved locally.",
+      projectId: project.id,
+    });
+  }
+
+  function handleDemoArchiveSubmit(event: FormEvent<HTMLFormElement>) {
+    if (!demoSession) return;
+    event.preventDefault();
+    toggleArchiveDemoProjectInStorage(
+      demoSession,
+      project.id,
+      nextArchiveStatus,
+    );
+    setDemoArchiveState({
+      status: "success",
+      message:
+        nextArchiveStatus === "archived"
+          ? "Demo project archived."
+          : "Demo project restored to active.",
+      projectId: project.id,
+    });
+  }
+
   return (
     <div className="space-y-6">
-      <form action={editAction} className="space-y-4" noValidate>
+      <form
+        action={demoSession ? undefined : editAction}
+        onSubmit={demoSession ? handleDemoEditSubmit : undefined}
+        className="space-y-4"
+        noValidate
+      >
         <input type="hidden" name="projectId" value={project.id} />
 
         <AuthFeedback status={editState.status} message={editState.message} />
@@ -128,7 +199,11 @@ export function ProjectEditForm({ project }: { project: ProjectRow }) {
       </form>
 
       <div className="border-t border-cyan-400/15 pt-4">
-        <form action={archiveAction} className="space-y-3">
+        <form
+          action={demoSession ? undefined : archiveAction}
+          onSubmit={demoSession ? handleDemoArchiveSubmit : undefined}
+          className="space-y-3"
+        >
           <input type="hidden" name="projectId" value={project.id} />
           <input type="hidden" name="nextStatus" value={nextArchiveStatus} />
           <AuthFeedback

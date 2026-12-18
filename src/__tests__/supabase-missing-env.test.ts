@@ -29,6 +29,8 @@ describe("missing Supabase environment handling", () => {
       profile: null,
       preferences: null,
       schemaError: null,
+      isDemoMode: false,
+      demoSession: null,
     });
   });
 });

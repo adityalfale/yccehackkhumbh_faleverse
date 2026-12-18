@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { PageLoading } from "@/components/layout/page-loading";
+import { DemoWorkspaceView } from "@/components/workspace/demo-workspace-view";
 import { WorkspaceBrowser } from "@/components/workspace/workspace-browser";
 import { hasPermission } from "@/lib/auth/rbac";
 import {
@@ -18,11 +19,25 @@ async function WorkspaceContent({
     requireAuthenticatedContext("/workspace"),
   ]);
 
+  const initialQuery = typeof params.q === "string" ? params.q : "";
+  const initialShowCreate = params.new === "1";
+
+  if (context.isDemoMode && context.demoSession) {
+    return (
+      <DemoWorkspaceView
+        demoSession={context.demoSession}
+        initialQuery={initialQuery}
+        initialShowCreate={initialShowCreate}
+      />
+    );
+  }
+  if (!context.user) {
+    return null;
+  }
+
   const workspace = await getDashboardWorkspaceData(context.profile);
   const role = context.profile?.role ?? null;
   const canCreateProject = hasPermission(role, "projects:create");
-  const initialQuery = typeof params.q === "string" ? params.q : "";
-  const initialShowCreate = params.new === "1";
 
   return (
     <DashboardShell

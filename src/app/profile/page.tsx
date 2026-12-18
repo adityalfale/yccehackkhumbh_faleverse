@@ -13,13 +13,21 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DemoProfileView } from "@/components/workspace/demo-profile-view";
 import { ProfileIdentityForm } from "@/components/workspace/profile-identity-form";
 import { requireAuthenticatedContext } from "@/lib/auth/server";
 import { ROLE_DESCRIPTIONS, ROLE_LABELS } from "@/types/auth";
 
 async function ProfileContent() {
-  const { user, profile, preferences } =
-    await requireAuthenticatedContext("/profile");
+  const context = await requireAuthenticatedContext("/profile");
+  if (context.isDemoMode && context.demoSession) {
+    return <DemoProfileView demoSession={context.demoSession} />;
+  }
+  if (!context.user) {
+    return null;
+  }
+
+  const { user, profile, preferences } = context;
   const role = profile?.role ?? null;
 
   return (

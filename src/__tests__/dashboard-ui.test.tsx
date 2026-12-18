@@ -67,15 +67,32 @@ describe("Phase 4 dashboard and workspace UI", () => {
       screen.getByRole("heading", { name: "Research Workspace" }),
     ).toBeDefined();
     expect(
+      screen.getByRole("link", { name: "Nipah Knowledge Hub" }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole("link", { name: "Dataset Registry" }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole("link", { name: "Historical Surveillance" }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole("link", { name: "Evaluation Dashboard" }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole("link", { name: "Report Centre" }),
+    ).toBeDefined();
+    expect(
       screen.getByRole("link", { name: "Research History" }),
     ).toBeDefined();
     expect(screen.getByText("Dr. Meera")).toBeDefined();
 
-    const vizItem = screen.getByText("3D Visualisation").closest("span[aria-disabled='true']");
-    const evalItem = screen.getByText("Evaluation Reports").closest("span[aria-disabled='true']");
-    const aiItem = screen.getByText("AI Assistant").closest("span[aria-disabled='true']");
+    const vizItem = screen
+      .getByText("3D Anatomy Explorer")
+      .closest("span[aria-disabled='true']");
+    const aiItem = screen
+      .getByText("AI Research Assistant")
+      .closest("span[aria-disabled='true']");
     expect(vizItem).not.toBeNull();
-    expect(evalItem).not.toBeNull();
     expect(aiItem).not.toBeNull();
   });
 

@@ -2,10 +2,14 @@
 
 import { MotionConfig, motion } from "framer-motion";
 import {
+  Activity,
+  BarChart3,
+  BookOpen,
   Bot,
   Box,
   ChevronDown,
-  ClipboardCheck,
+  Database,
+  FileText,
   FolderKanban,
   History,
   LayoutDashboard,
@@ -30,6 +34,11 @@ import {
   useBioScopeRealtime,
   type RealtimeConnectionStatus,
 } from "@/hooks/use-bioscope-realtime";
+import type { DemoSession } from "@/lib/demo/session";
+import {
+  DEMO_WORKSPACE_EVENT,
+  readDemoWorkspace,
+} from "@/lib/demo/storage";
 import { cn } from "@/lib/utils";
 import { ROLE_LABELS, type UserRole } from "@/types/auth";
 
@@ -39,9 +48,13 @@ export interface DashboardNavItem {
   iconKey:
     | "overview"
     | "workspace"
+    | "knowledge"
+    | "datasets"
+    | "surveillance"
     | "visualization"
     | "evaluation"
     | "assistant"
+    | "reports"
     | "history"
     | "profile"
     | "settings";
@@ -51,24 +64,31 @@ export interface DashboardNavItem {
 export const DASHBOARD_NAV_ITEMS: DashboardNavItem[] = [
   { label: "Overview", href: "/dashboard", iconKey: "overview" },
   { label: "Research Workspace", href: "/workspace", iconKey: "workspace" },
+  { label: "Nipah Knowledge Hub", href: "/knowledge", iconKey: "knowledge" },
+  { label: "Dataset Registry", href: "/datasets", iconKey: "datasets" },
   {
-    label: "3D Visualisation",
+    label: "Historical Surveillance",
+    href: "/surveillance",
+    iconKey: "surveillance",
+  },
+  {
+    label: "3D Anatomy Explorer",
     href: "/visualization",
     iconKey: "visualization",
     upcoming: true,
   },
   {
-    label: "Evaluation Reports",
+    label: "Evaluation Dashboard",
     href: "/evaluation",
     iconKey: "evaluation",
-    upcoming: true,
   },
   {
-    label: "AI Assistant",
+    label: "AI Research Assistant",
     href: "/assistant",
     iconKey: "assistant",
     upcoming: true,
   },
+  { label: "Report Centre", href: "/reports", iconKey: "reports" },
   { label: "Research History", href: "/history", iconKey: "history" },
   { label: "Profile", href: "/profile", iconKey: "profile" },
   { label: "Settings", href: "/settings", iconKey: "settings" },
@@ -86,12 +106,20 @@ function NavIcon({
       return <LayoutDashboard className={className} aria-hidden="true" />;
     case "workspace":
       return <FolderKanban className={className} aria-hidden="true" />;
+    case "knowledge":
+      return <BookOpen className={className} aria-hidden="true" />;
+    case "datasets":
+      return <Database className={className} aria-hidden="true" />;
+    case "surveillance":
+      return <Activity className={className} aria-hidden="true" />;
     case "visualization":
       return <Box className={className} aria-hidden="true" />;
     case "evaluation":
-      return <ClipboardCheck className={className} aria-hidden="true" />;
+      return <BarChart3 className={className} aria-hidden="true" />;
     case "assistant":
       return <Bot className={className} aria-hidden="true" />;
+    case "reports":
+      return <FileText className={className} aria-hidden="true" />;
     case "history":
       return <History className={className} aria-hidden="true" />;
     case "profile":
@@ -155,6 +183,8 @@ interface DashboardShellProps {
   reducedMotion?: boolean;
   initialSearch?: string;
   enableRealtime?: boolean;
+  isDemoMode?: boolean;
+  demoSession?: DemoSession | null;
   children: ReactNode;
 }
 
@@ -167,6 +197,8 @@ export function DashboardShell({
   reducedMotion = false,
   initialSearch = "",
   enableRealtime = true,
+  isDemoMode = false,
+  demoSession = null,
   children,
 }: DashboardShellProps) {
   const pathname = usePathname();
@@ -175,11 +207,36 @@ export function DashboardShell({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState(initialSearch);
+  const [demoOverrideName, setDemoOverrideName] = useState<string | null>(null);
+  const [demoOverrideMotion, setDemoOverrideMotion] = useState<boolean | null>(
+    null,
+  );
   const profileMenuRef = useRef<HTMLDivElement | null>(null);
 
-  const realtime = useBioScopeRealtime(enableRealtime);
-  const displayName = (userName ?? "").trim() || userEmail;
-  const initials = getInitials(userName, userEmail);
+  const realtime = useBioScopeRealtime(enableRealtime && !isDemoMode);
+  const resolvedName = demoOverrideName ?? userName;
+  const resolvedReducedMotion = demoOverrideMotion ?? reducedMotion;
+  const displayName = (resolvedName ?? "").trim() || userEmail;
+  const initials = getInitials(resolvedName, userEmail);
+
+  useEffect(() => {
+    if (!isDemoMode || !demoSession) {
+      return;
+    }
+
+    function syncDemoMeta() {
+      if (!demoSession) return;
+      const state = readDemoWorkspace(demoSession);
+      setDemoOverrideName(state.fullName);
+      setDemoOverrideMotion(state.preferences.reduced_motion);
+    }
+
+    syncDemoMeta();
+    window.addEventListener(DEMO_WORKSPACE_EVENT, syncDemoMeta);
+    return () => {
+      window.removeEventListener(DEMO_WORKSPACE_EVENT, syncDemoMeta);
+    };
+  }, [isDemoMode, demoSession]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -234,7 +291,7 @@ export function DashboardShell({
                     BioScope
                   </span>
                   <span className="truncate font-mono text-[10px] tracking-widest text-cyan-300/80 uppercase">
-                    Research Lab
+                    Nipah Intelligence
                   </span>
                 </span>
               ) : null}
@@ -351,7 +408,7 @@ export function DashboardShell({
   }
 
   return (
-    <MotionConfig reducedMotion={reducedMotion ? "always" : "user"}>
+    <MotionConfig reducedMotion={resolvedReducedMotion ? "always" : "user"}>
       <div className="flex min-h-screen w-full overflow-x-hidden bg-background text-foreground">
         {/* Desktop Sidebar */}
         <aside
@@ -435,7 +492,13 @@ export function DashboardShell({
                   </div>
                 </form>
 
-                <RealtimePill status={realtime.status} />
+                {isDemoMode ? (
+                  <Badge variant="amber" className="text-[10px]">
+                    Demo Mode
+                  </Badge>
+                ) : (
+                  <RealtimePill status={realtime.status} />
+                )}
 
                 <div ref={profileMenuRef} className="relative">
                   <button
@@ -477,6 +540,11 @@ export function DashboardShell({
                         <p className="truncate font-mono text-[11px] text-slate-400">
                           {userEmail}
                         </p>
+                        {isDemoMode ? (
+                          <p className="mt-0.5 text-[10px] text-amber-300/90">
+                            Unverified demo display email
+                          </p>
+                        ) : null}
                         {role ? (
                           <Badge variant="teal" className="mt-1.5 text-[10px]">
                             {ROLE_LABELS[role]}
