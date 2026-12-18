@@ -19,6 +19,8 @@
 
 # production
 /build
+/vr-viewer/dist
+/vr-viewer/node_modules
 
 # misc
 .DS_Store
@@ -33,6 +35,7 @@ yarn-error.log*
 # env files (allow committing .env.example template only)
 .env*
 !.env.example
+!vr-viewer/.env.example
 
 # vercel
 .vercel

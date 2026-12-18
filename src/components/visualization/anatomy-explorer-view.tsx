@@ -20,7 +20,6 @@ import {
   SkipForward,
   SlidersHorizontal,
   Square,
-  X,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -37,6 +36,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import type { AnatomyCameraCommand } from "@/components/visualization/anatomy-canvas";
+import { VrLaunchModal } from "@/components/visualization/vr-launch-modal";
 import { WebGlErrorBoundary } from "@/components/visualization/webgl-error-boundary";
 import {
   ANATOMICAL_SYSTEMS,
@@ -870,77 +870,11 @@ export function AnatomyExplorerView({
         </Card>
       </div>
 
-      {/* View in VR Trigger Info Modal (Expanded in Phase 6) */}
-      {vrInfoOpen ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="vr-dialog-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-xs"
-        >
-          <div className="w-full max-w-md rounded-2xl border border-cyan-400/25 bg-[#0F1E32] p-5 shadow-2xl">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <span className="flex size-9 items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-400/15 text-cyan-300">
-                  <Glasses className="size-5" aria-hidden="true" />
-                </span>
-                <div>
-                  <h2
-                    id="vr-dialog-title"
-                    className="text-sm font-semibold text-slate-100"
-                  >
-                    View in VR (Irusu Mobile Companion)
-                  </h2>
-                  <p className="text-xs text-slate-400">
-                    Optional standalone smartphone stereo viewer
-                  </p>
-                </div>
-              </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => setVrInfoOpen(false)}
-                aria-label="Close VR modal"
-              >
-                <X className="size-4" aria-hidden="true" />
-              </Button>
-            </div>
-
-            <div className="mt-4 space-y-3 text-xs text-slate-300">
-              <p>
-                Desktop exploration works without VR hardware. Mobile
-                stereoscopic VR and QR pairing are configured via{" "}
-                <code className="rounded bg-[#060D1B] px-1.5 py-0.5 font-mono text-[11px] text-cyan-200">
-                  NEXT_PUBLIC_VR_URL
-                </code>
-                .
-              </p>
-              <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 p-3 text-amber-200">
-                {configuredVrUrl ? (
-                  <span>Configured VR endpoint: {configuredVrUrl}</span>
-                ) : (
-                  <span>
-                    NEXT_PUBLIC_VR_URL is not configured yet. Deploy the
-                    standalone VR viewer to HTTPS to enable QR mobile launch.
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="mt-4 flex justify-end">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setVrInfoOpen(false)}
-              >
-                Close
-              </Button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <VrLaunchModal
+        open={vrInfoOpen}
+        configuredVrUrl={configuredVrUrl}
+        onClose={() => setVrInfoOpen(false)}
+      />
     </div>
   );
 }

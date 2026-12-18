@@ -11,6 +11,8 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    "vr-viewer/dist/**",
+    "vr-viewer/node_modules/**",
     "next-env.d.ts",
   ]),
 ]);
