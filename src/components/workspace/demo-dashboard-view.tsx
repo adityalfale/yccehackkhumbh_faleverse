@@ -2,21 +2,17 @@
 
 import {
   Activity,
-  ArrowRight,
+  BookOpen,
   Clock,
   FileText,
-  FlaskConical,
   FolderGit2,
   FolderPlus,
-  Settings,
+  PlusCircle,
   ShieldCheck,
-  Trash2,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -28,11 +24,10 @@ import { ActivityChart } from "@/components/workspace/activity-chart";
 import { useDemoWorkspace } from "@/hooks/use-demo-workspace";
 import { hasPermission } from "@/lib/auth/rbac";
 import type { DemoSession } from "@/lib/demo/session";
-import { clearDemoWorkspaceData } from "@/lib/demo/storage";
 import {
   buildActivitySeries,
   buildActivityTimeline,
-  computeDashboardMetrics,
+  computeExtendedDashboardMetrics,
 } from "@/lib/workspace/analytics";
 import { RESEARCH_DOMAIN_LABELS } from "@/lib/workspace/validation";
 import { ROLE_DESCRIPTIONS, ROLE_LABELS } from "@/types/auth";
@@ -55,28 +50,34 @@ function formatDisplayTimestamp(isoString: string | null): string {
 
 export function DemoDashboardView({ demoSession }: { demoSession: DemoSession }) {
   const { workspace } = useDemoWorkspace(demoSession);
-  const [clearedNotice, setClearedNotice] = useState(false);
 
   const projects = workspace?.projects ?? [];
+  const publications = workspace?.publications ?? [];
+  const reports = workspace?.reports ?? [];
   const activityLogs = workspace?.activityLogs ?? [];
   const displayName = workspace?.fullName || demoSession.fullName;
   const role = demoSession.role;
   const canCreateProject = hasPermission(role, "projects:create");
 
-  const metrics = computeDashboardMetrics(projects, [], activityLogs);
-  const chartSeries = buildActivitySeries(projects, []);
-  const timeline = buildActivityTimeline(projects, [], activityLogs, 8);
-
-  function handleClearDemo() {
-    clearDemoWorkspaceData(demoSession);
-    setClearedNotice(true);
-    setTimeout(() => setClearedNotice(false), 3000);
-  }
+  const metrics = computeExtendedDashboardMetrics(
+    projects,
+    reports,
+    publications,
+    activityLogs,
+  );
+  const chartSeries = buildActivitySeries(projects, reports);
+  const timeline = buildActivityTimeline(
+    projects,
+    reports,
+    activityLogs,
+    6,
+    publications,
+  );
 
   return (
     <DashboardShell
       pageTitle="Overview"
-      pageSubtitle={`Demo session • ${displayName}`}
+      pageSubtitle="Nipah Virus Public Health Research Workspace"
       userEmail={demoSession.email}
       userName={displayName}
       role={role}
@@ -84,8 +85,8 @@ export function DemoDashboardView({ demoSession }: { demoSession: DemoSession })
       isDemoMode
       demoSession={demoSession}
     >
-      {/* Welcome Banner */}
-      <section className="flex flex-col justify-between gap-4 rounded-2xl border border-teal-400/25 bg-gradient-to-r from-[#0c1a33]/95 via-[#0a162c]/95 to-[#081326]/95 p-5 sm:flex-row sm:items-center sm:p-6">
+      {/* Welcome Banner + Quick Actions */}
+      <section className="flex flex-col justify-between gap-4 rounded-2xl border border-cyan-400/20 bg-gradient-to-r from-[#0c1a33]/95 via-[#0a162c]/95 to-[#081326]/95 p-5 sm:p-6">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-xl font-semibold tracking-tight text-slate-50 sm:text-2xl">
@@ -95,17 +96,9 @@ export function DemoDashboardView({ demoSession }: { demoSession: DemoSession })
               <ShieldCheck className="size-3.5" aria-hidden="true" />
               {ROLE_LABELS[role]}
             </Badge>
-            <Badge variant="amber">
-              <FlaskConical className="size-3" aria-hidden="true" />
-              Demo Mode
-            </Badge>
           </div>
-          <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">
+          <p className="max-w-2xl text-xs leading-relaxed text-slate-300 sm:text-sm">
             {ROLE_DESCRIPTIONS[role]}
-          </p>
-          <p className="font-mono text-[11px] text-slate-400">
-            Display email (unverified): {demoSession.email} • Session:{" "}
-            {demoSession.sessionId}
           </p>
         </div>
 
@@ -116,45 +109,49 @@ export function DemoDashboardView({ demoSession }: { demoSession: DemoSession })
               className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-cyan-400 px-3.5 text-xs font-semibold text-slate-950 transition-colors hover:bg-cyan-300"
             >
               <FolderPlus className="size-3.5" aria-hidden="true" />
-              New Project
+              Create Research Project
             </Link>
           ) : null}
           <Link
-            href="/workspace"
+            href="/knowledge#add-publication"
             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-cyan-400/30 bg-[#081224] px-3.5 text-xs font-medium text-slate-100 hover:bg-cyan-400/10"
           >
-            Workspace
-            <ArrowRight className="size-3.5" aria-hidden="true" />
+            <PlusCircle className="size-3.5 text-cyan-300" aria-hidden="true" />
+            Add Publication
           </Link>
           <Link
-            href="/settings"
+            href="/knowledge"
             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-cyan-400/20 bg-[#081224] px-3.5 text-xs font-medium text-slate-200 hover:bg-cyan-400/10"
           >
-            <Settings className="size-3.5" aria-hidden="true" />
-            Settings
+            <BookOpen className="size-3.5 text-teal-300" aria-hidden="true" />
+            Explore Research Evidence
           </Link>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleClearDemo}
-            className="border-amber-400/30 text-amber-200 hover:bg-amber-500/10"
+          <Link
+            href="/surveillance"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-cyan-400/20 bg-[#081224] px-3.5 text-xs font-medium text-slate-200 hover:bg-cyan-400/10"
           >
-            <Trash2 className="size-3.5" aria-hidden="true" />
-            {clearedNotice ? "Demo data cleared" : "Clear demo data"}
-          </Button>
+            <Activity className="size-3.5 text-cyan-300" aria-hidden="true" />
+            View Surveillance Trends
+          </Link>
+          <Link
+            href="/reports"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-cyan-400/20 bg-[#081224] px-3.5 text-xs font-medium text-slate-200 hover:bg-cyan-400/10"
+          >
+            <FileText className="size-3.5 text-teal-300" aria-hidden="true" />
+            Generate Report
+          </Link>
         </div>
       </section>
 
       {/* Metrics */}
       <section
-        aria-label="Demo workspace summary metrics"
+        aria-label="Workspace summary metrics"
         className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
         <Card className="border-cyan-400/15">
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center justify-between text-xs font-medium text-slate-300">
-              <span>Demo Projects</span>
+              <span>Total Research Projects</span>
               <FolderGit2 className="size-4 text-cyan-300" aria-hidden="true" />
             </CardTitle>
           </CardHeader>
@@ -163,7 +160,7 @@ export function DemoDashboardView({ demoSession }: { demoSession: DemoSession })
               {metrics.totalProjects}
             </p>
             <p className="mt-1 text-xs text-slate-400">
-              Stored locally in browser storage
+              {metrics.recentlyUpdatedProjectsCount} updated in the last 7 days
             </p>
           </CardContent>
         </Card>
@@ -171,8 +168,25 @@ export function DemoDashboardView({ demoSession }: { demoSession: DemoSession })
         <Card className="border-cyan-400/15">
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center justify-between text-xs font-medium text-slate-300">
-              <span>Accessible Reports</span>
-              <FileText className="size-4 text-teal-300" aria-hidden="true" />
+              <span>Saved Publications</span>
+              <BookOpen className="size-4 text-teal-300" aria-hidden="true" />
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="font-mono text-2xl font-semibold text-slate-50">
+              {metrics.savedPublications}
+            </p>
+            <p className="mt-1 text-xs text-slate-400">
+              Linked Nipah virus references
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-cyan-400/15">
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center justify-between text-xs font-medium text-slate-300">
+              <span>Research Reports</span>
+              <FileText className="size-4 text-cyan-300" aria-hidden="true" />
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -180,7 +194,7 @@ export function DemoDashboardView({ demoSession }: { demoSession: DemoSession })
               {metrics.totalReports}
             </p>
             <p className="mt-1 text-xs text-slate-400">
-              Isolated from live Supabase accounts
+              Generated aggregate summaries
             </p>
           </CardContent>
         </Card>
@@ -188,24 +202,7 @@ export function DemoDashboardView({ demoSession }: { demoSession: DemoSession })
         <Card className="border-cyan-400/15">
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center justify-between text-xs font-medium text-slate-300">
-              <span>Updated Last 7 Days</span>
-              <Activity className="size-4 text-cyan-300" aria-hidden="true" />
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="font-mono text-2xl font-semibold text-slate-50">
-              {metrics.recentlyUpdatedProjectsCount}
-            </p>
-            <p className="mt-1 text-xs text-slate-400">
-              Demo projects updated recently
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-cyan-400/15">
-          <CardHeader className="pb-2">
-            <CardTitle className="flex items-center justify-between text-xs font-medium text-slate-300">
-              <span>Last Activity</span>
+              <span>Last Research Activity</span>
               <Clock className="size-4 text-teal-300" aria-hidden="true" />
             </CardTitle>
           </CardHeader>
@@ -214,7 +211,7 @@ export function DemoDashboardView({ demoSession }: { demoSession: DemoSession })
               {formatDisplayTimestamp(metrics.lastActivityAt)}
             </p>
             <p className="mt-1 text-xs text-slate-400">
-              Updated as you edit demo data
+              Latest stored workspace update
             </p>
           </CardContent>
         </Card>
@@ -226,7 +223,7 @@ export function DemoDashboardView({ demoSession }: { demoSession: DemoSession })
           <CardHeader>
             <CardTitle className="text-base">Report &amp; Project Activity</CardTitle>
             <CardDescription>
-              Computed strictly from your browser-stored demo records.
+              Daily distribution derived strictly from stored records.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -240,8 +237,8 @@ export function DemoDashboardView({ demoSession }: { demoSession: DemoSession })
         <Card className="border-cyan-400/15 lg:col-span-5">
           <CardHeader className="flex flex-row items-center justify-between gap-2">
             <div>
-              <CardTitle className="text-base">Recent Activity Timeline</CardTitle>
-              <CardDescription>Demo session local history</CardDescription>
+              <CardTitle className="text-base">Recent Activity</CardTitle>
+              <CardDescription>Latest workspace actions</CardDescription>
             </div>
             <Link
               href="/history"
@@ -252,14 +249,22 @@ export function DemoDashboardView({ demoSession }: { demoSession: DemoSession })
           </CardHeader>
           <CardContent>
             {timeline.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-cyan-400/20 bg-[#081224]/60 p-6 text-center">
+              <div className="space-y-3 rounded-xl border border-dashed border-cyan-400/20 bg-[#081224]/60 p-5 text-center">
                 <p className="text-sm font-medium text-slate-200">
-                  No demo activity yet
+                  Start your Nipah research workspace
                 </p>
-                <p className="mt-1 text-xs text-slate-400">
-                  Create or edit a demo project in the Research Workspace to
-                  populate this timeline.
+                <p className="text-xs text-slate-400">
+                  Explore authoritative WHO/CDC/NCDC references or create a
+                  project to begin tracking activity.
                 </p>
+                <div className="flex flex-wrap justify-center gap-2 pt-1">
+                  <Link
+                    href="/knowledge"
+                    className="inline-flex h-8 items-center rounded-lg border border-cyan-400/30 px-3 text-xs font-medium text-cyan-200 hover:bg-cyan-400/10"
+                  >
+                    Open Knowledge Hub
+                  </Link>
+                </div>
               </div>
             ) : (
               <ol className="space-y-2.5">
@@ -300,29 +305,28 @@ export function DemoDashboardView({ demoSession }: { demoSession: DemoSession })
       <Card className="border-cyan-400/15">
         <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle className="text-base">Recent Demo Projects</CardTitle>
+            <CardTitle className="text-base">Recent Projects</CardTitle>
             <CardDescription>
-              Persisted across page refreshes in localStorage for this demo
-              session.
+              Recently updated Nipah research studies in your workspace.
             </CardDescription>
           </div>
           <Link
             href="/workspace"
             className="text-xs font-medium text-cyan-300 hover:underline"
           >
-            Manage in Research Workspace &rarr;
+            Open Research Workspace &rarr;
           </Link>
         </CardHeader>
         <CardContent>
           {projects.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-cyan-400/20 bg-[#081224]/60 p-8 text-center">
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-cyan-400/20 bg-[#081224]/60 p-6 text-center">
               <p className="text-sm font-medium text-slate-200">
-                No demo projects created yet
+                No research projects yet
               </p>
               <p className="mt-1 max-w-md text-xs text-slate-400">
                 {canCreateProject
-                  ? "Create your first demo research project to test workspace persistence across refreshes."
-                  : "Demo Public Health Analyst mode is read-only for project creation."}
+                  ? "Create a project to save Nipah publications, notes, and aggregate surveillance CSV imports."
+                  : "Public Health Analyst mode focuses on reviewing authorised aggregate reports and surveillance trends."}
               </p>
               {canCreateProject ? (
                 <Link
@@ -330,7 +334,7 @@ export function DemoDashboardView({ demoSession }: { demoSession: DemoSession })
                   className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg bg-cyan-400 px-4 text-xs font-semibold text-slate-950 hover:bg-cyan-300"
                 >
                   <FolderPlus className="size-3.5" aria-hidden="true" />
-                  Create Demo Project
+                  Create Research Project
                 </Link>
               ) : null}
             </div>
@@ -352,9 +356,6 @@ export function DemoDashboardView({ demoSession }: { demoSession: DemoSession })
                       <td className="py-3 pr-3">
                         <p className="font-medium text-slate-100">
                           {project.title}
-                        </p>
-                        <p className="font-mono text-[11px] text-slate-400">
-                          {project.slug}
                         </p>
                       </td>
                       <td className="py-3 pr-3 text-slate-300">
@@ -381,7 +382,7 @@ export function DemoDashboardView({ demoSession }: { demoSession: DemoSession })
                           href={`/projects/${project.id}`}
                           className="font-medium text-cyan-300 hover:underline"
                         >
-                          Inspect
+                          Open
                         </Link>
                       </td>
                     </tr>

@@ -36,6 +36,7 @@ async function HistoryContent() {
     workspace.reports,
     workspace.activityLogs,
     30,
+    workspace.publications,
   );
   const canViewAuditLogs = hasPermission(role, "audit_logs:view");
 

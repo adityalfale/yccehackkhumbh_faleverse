@@ -101,16 +101,16 @@ export function AnatomySchematicIllustration() {
 
       <g fontFamily="monospace" fontSize="10" fill="#94a3b8">
         <text x="24" y="30" fill="#22d3ee">
-          BIOSCOPE // EDUCATIONAL ANATOMY LAYER
+          BIOSCOPE // EDUCATIONAL ANATOMY REFERENCE
         </text>
         <text x="24" y="82">
-          CORTICAL AXIS
+          RESPIRATORY &amp; CNS AXIS
         </text>
         <text x="322" y="54">
           DORSAL PLANE
         </text>
         <text x="304" y="234">
-          AGGREGATE ZONE
+          AGGREGATE LAYER
         </text>
       </g>
     </svg>

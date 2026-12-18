@@ -78,27 +78,27 @@ async function HeroButtons() {
 
 const CAPABILITIES = [
   {
-    title: "User-Owned Research Projects",
+    title: "Nipah Evidence & Knowledge Hub",
     description:
-      "Create, organize, search, and archive research projects scoped to your institutional account and explicit collaborator memberships.",
+      "Curate authoritative WHO, CDC, NCDC, and ICMR Nipah publications with searchable summaries, bookmarks, and project linking.",
     icon: Layers,
   },
   {
-    title: "Aggregate Non-Patient Reports",
+    title: "Historical Aggregate Surveillance",
     description:
-      "Publish and review summary reports with strict privacy boundaries—BioScope does not store or accept individual patient records.",
+      "Import, validate, and chart non-sensitive published aggregate surveillance counts without storing patient or sequence records.",
     icon: FileSpreadsheet,
   },
   {
-    title: "Real-Time Workspace Sync",
+    title: "Transparent Evaluation & Reports",
     description:
-      "Authorized project and report updates synchronize through Supabase Realtime channels with resilient reconnect handling.",
+      "Compare verified published aggregate evaluation metrics and generate structured Nipah research reports for authorised teams.",
     icon: DatabaseZap,
   },
   {
-    title: "Educational Anatomy Roadmap",
+    title: "Educational Anatomy Explorer",
     description:
-      "Dedicated architecture prepared for interactive educational anatomy modules and optional stereo viewing in upcoming phases.",
+      "Architecture prepared for interactive educational human anatomy modules and optional stereo viewing in upcoming phases.",
     icon: Box,
   },
 ];
@@ -117,25 +117,26 @@ export default function HomePage() {
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="cyan">
                 <Microscope className="size-3.5" aria-hidden="true" />
-                BioScope Platform
+                Nipah Research Intelligence
               </Badge>
               <Badge variant="teal">
                 <LockKeyhole className="size-3.5" aria-hidden="true" />
-                PostgreSQL RLS Enforced
+                Non-Sensitive Aggregate Scope
               </Badge>
             </div>
 
             <h1 className="text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl">
-              Scientific research reporting &amp; educational anatomy,{" "}
+              Nipah virus public health research &amp;{" "}
               <span className="bg-gradient-to-r from-cyan-300 to-teal-300 bg-clip-text text-transparent">
-                built on verifiable access control.
+                published evidence workspace.
               </span>
             </h1>
 
             <p className="max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
-              BioScope unites persistent research project management,
-              role-authorized aggregate reporting, and an upcoming educational
-              anatomy viewer inside one privacy-first scientific workspace.
+              BioScope helps authorised researchers organise published Nipah
+              virus literature, validate historical aggregate surveillance
+              tables, review evaluation metrics, and compile structured research
+              reports without storing patient-identifiable or sequence data.
             </p>
 
             <Suspense
@@ -301,11 +302,11 @@ export default function HomePage() {
         <div className="mx-auto flex w-full max-w-6xl flex-col items-start justify-between gap-4 px-4 text-xs text-slate-400 sm:flex-row sm:items-center sm:px-6 lg:px-8">
           <div className="space-y-1">
             <p className="font-semibold text-slate-200">
-              BioScope — Scientific Research &amp; Visualisation Platform
+              BioScope — Nipah Research Intelligence Platform
             </p>
             <p>
-              Educational anatomy &amp; aggregate reporting only. Does not accept
-              patient records.
+              Published evidence, aggregate surveillance, and educational anatomy
+              only. Does not accept patient records or sequence data.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-4 font-mono">

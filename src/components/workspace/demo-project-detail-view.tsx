@@ -11,7 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { ProjectEditForm } from "@/components/workspace/project-edit-form";
+import { ProjectDetailTabs } from "@/components/workspace/project-detail-tabs";
 import { useDemoWorkspace } from "@/hooks/use-demo-workspace";
 import type { DemoSession } from "@/lib/demo/session";
 import { RESEARCH_DOMAIN_LABELS } from "@/lib/workspace/validation";
@@ -31,7 +31,7 @@ export function DemoProjectDetailView({
   if (!hydrated) {
     return (
       <DashboardShell
-        pageTitle="Loading Demo Project"
+        pageTitle="Loading Project"
         userEmail={demoSession.email}
         userName={displayName}
         role={demoSession.role}
@@ -39,7 +39,7 @@ export function DemoProjectDetailView({
         demoSession={demoSession}
       >
         <div className="rounded-xl border border-cyan-400/15 bg-card/80 p-6 text-xs text-slate-300">
-          Reading demo project from browser storage...
+          Loading project workspace...
         </div>
       </DashboardShell>
     );
@@ -48,8 +48,8 @@ export function DemoProjectDetailView({
   if (!project) {
     return (
       <DashboardShell
-        pageTitle="Demo Project Not Found"
-        pageSubtitle="Not found in current browser demo storage"
+        pageTitle="Project Not Found"
+        pageSubtitle="Not found in browser demo storage"
         userEmail={demoSession.email}
         userName={displayName}
         role={demoSession.role}
@@ -59,10 +59,9 @@ export function DemoProjectDetailView({
       >
         <Card className="border-cyan-400/20">
           <CardHeader>
-            <CardTitle>Demo project unavailable</CardTitle>
+            <CardTitle>Project unavailable</CardTitle>
             <CardDescription>
-              This project does not exist in the active demo session storage or
-              was cleared.
+              This project does not exist in the current demo workspace.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -82,11 +81,20 @@ export function DemoProjectDetailView({
   const canEdit =
     demoSession.role === "researcher" &&
     project.owner_id === demoSession.sessionId;
+  const publications =
+    workspace?.publications.filter((p) => p.project_id === project.id) ?? [];
+  const notes =
+    workspace?.researchNotes.filter((n) => n.project_id === project.id) ?? [];
+  const surveillance =
+    workspace?.surveillanceRecords.filter((s) => s.project_id === project.id) ??
+    [];
+  const reports =
+    workspace?.reports.filter((r) => r.project_id === project.id) ?? [];
 
   return (
     <DashboardShell
       pageTitle={project.title}
-      pageSubtitle={`Demo Slug: ${project.slug}`}
+      pageSubtitle={RESEARCH_DOMAIN_LABELS[project.research_domain]}
       userEmail={demoSession.email}
       userName={displayName}
       role={demoSession.role}
@@ -121,29 +129,17 @@ export function DemoProjectDetailView({
         </div>
       </div>
 
-      <Card className="border-cyan-400/20">
-        <CardHeader>
-          <CardTitle className="text-base">
-            {canEdit ? "Edit Demo Project" : "Demo Project Overview"}
-          </CardTitle>
-          <CardDescription>
-            Changes persist in browser localStorage for this isolated demo
-            session.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {canEdit ? (
-            <ProjectEditForm project={project} demoSession={demoSession} />
-          ) : (
-            <div className="space-y-2 text-sm text-slate-300">
-              <p>{project.description || "No description provided."}</p>
-              <p className="font-mono text-xs text-slate-400">
-                Last updated: {new Date(project.updated_at).toISOString()}
-              </p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <ProjectDetailTabs
+        project={project}
+        members={[]}
+        publications={publications}
+        notes={notes}
+        surveillance={surveillance}
+        reports={reports}
+        activityLogs={workspace?.activityLogs ?? []}
+        canEdit={canEdit}
+        demoSession={demoSession}
+      />
     </DashboardShell>
   );
 }

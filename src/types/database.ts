@@ -24,6 +24,33 @@ export type ReportVisibility = "private" | "project" | "authorized_analysts";
 export type ThemePreference = "dark" | "system";
 export type ExportFormatPreference = "json" | "csv";
 
+export type PublicationCategory =
+  | "overview"
+  | "surveillance"
+  | "transmission"
+  | "prevention"
+  | "clinical_guidance"
+  | "published_literature";
+
+export type DatasetCategory =
+  | "published_literature"
+  | "aggregate_surveillance"
+  | "educational_anatomy"
+  | "evaluation_summary"
+  | "historical_public_health";
+
+export type DatasetVerificationStatus =
+  | "available_reference"
+  | "imported_aggregate_report"
+  | "verified_source"
+  | "missing_information";
+
+export type EvaluationVerificationStatus =
+  | "published_result"
+  | "unavailable_evaluation";
+
+export type BookmarkResourceType = "publication" | "dataset";
+
 export type ProfileRow = {
   id: string;
   email: string;
@@ -90,6 +117,95 @@ export type UserPreferencesRow = {
   email_notifications: boolean;
   created_at: string;
   updated_at: string;
+};
+
+export type PublicationRow = {
+  id: string;
+  owner_id: string;
+  project_id: string | null;
+  title: string;
+  source_org: string;
+  publication_date: string;
+  source_url: string;
+  summary: string;
+  category: PublicationCategory;
+  last_reviewed_date: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type DatasetMetadataRow = {
+  id: string;
+  owner_id: string;
+  project_id: string | null;
+  dataset_name: string;
+  publishing_org: string;
+  category: DatasetCategory;
+  description: string;
+  publication_date: string;
+  version: string;
+  citation: string;
+  licence: string;
+  source_reference: string;
+  verification_status: DatasetVerificationStatus;
+  last_updated_date: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ResearchNoteRow = {
+  id: string;
+  project_id: string;
+  author_id: string;
+  title: string;
+  content: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AggregateSurveillanceRow = {
+  id: string;
+  project_id: string;
+  owner_id: string;
+  reporting_period: string;
+  country: string;
+  state_or_region: string;
+  published_case_count: number | null;
+  published_recovery_count: number | null;
+  published_death_count: number | null;
+  source_reference: string;
+  import_batch_id: string;
+  created_at: string;
+};
+
+export type ReportMetricsRow = {
+  id: string;
+  project_id: string | null;
+  owner_id: string;
+  report_title: string;
+  auroc: number | null;
+  recall: number | null;
+  precision_score: number | null;
+  f1_score: number | null;
+  reported_baseline: string;
+  evaluation_period: string;
+  sample_count: number | null;
+  publication_source: string;
+  limitations: string;
+  verification_status: EvaluationVerificationStatus;
+  created_at: string;
+  updated_at: string;
+};
+
+export type BookmarkRow = {
+  id: string;
+  user_id: string;
+  resource_type: BookmarkResourceType;
+  resource_key: string;
+  title: string;
+  source_org: string;
+  source_url: string;
+  created_at: string;
 };
 
 export type Database = {
@@ -161,22 +277,7 @@ export type Database = {
         Update: {
           member_role?: ProjectMemberRole;
         };
-        Relationships: [
-          {
-            foreignKeyName: "project_members_project_id_fkey";
-            columns: ["project_id"];
-            isOneToOne: false;
-            referencedRelation: "projects";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "project_members_user_id_fkey";
-            columns: ["user_id"];
-            isOneToOne: false;
-            referencedRelation: "profiles";
-            referencedColumns: ["id"];
-          },
-        ];
+        Relationships: [];
       };
       research_reports: {
         Row: ResearchReportRow;
@@ -204,22 +305,7 @@ export type Database = {
           published_at?: string | null;
           updated_at?: string;
         };
-        Relationships: [
-          {
-            foreignKeyName: "research_reports_project_id_fkey";
-            columns: ["project_id"];
-            isOneToOne: false;
-            referencedRelation: "projects";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "research_reports_author_id_fkey";
-            columns: ["author_id"];
-            isOneToOne: false;
-            referencedRelation: "profiles";
-            referencedColumns: ["id"];
-          },
-        ];
+        Relationships: [];
       };
       activity_logs: {
         Row: ActivityLogRow;
@@ -233,15 +319,7 @@ export type Database = {
           created_at?: string;
         };
         Update: Record<string, never>;
-        Relationships: [
-          {
-            foreignKeyName: "activity_logs_actor_id_fkey";
-            columns: ["actor_id"];
-            isOneToOne: false;
-            referencedRelation: "profiles";
-            referencedColumns: ["id"];
-          },
-        ];
+        Relationships: [];
       };
       user_preferences: {
         Row: UserPreferencesRow;
@@ -263,15 +341,161 @@ export type Database = {
           email_notifications?: boolean;
           updated_at?: string;
         };
-        Relationships: [
-          {
-            foreignKeyName: "user_preferences_user_id_fkey";
-            columns: ["user_id"];
-            isOneToOne: true;
-            referencedRelation: "profiles";
-            referencedColumns: ["id"];
-          },
-        ];
+        Relationships: [];
+      };
+      publications: {
+        Row: PublicationRow;
+        Insert: {
+          id?: string;
+          owner_id: string;
+          project_id?: string | null;
+          title: string;
+          source_org: string;
+          publication_date?: string;
+          source_url: string;
+          summary?: string;
+          category?: PublicationCategory;
+          last_reviewed_date?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          project_id?: string | null;
+          title?: string;
+          source_org?: string;
+          publication_date?: string;
+          source_url?: string;
+          summary?: string;
+          category?: PublicationCategory;
+          last_reviewed_date?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      dataset_metadata: {
+        Row: DatasetMetadataRow;
+        Insert: {
+          id?: string;
+          owner_id: string;
+          project_id?: string | null;
+          dataset_name: string;
+          publishing_org: string;
+          category: DatasetCategory;
+          description?: string;
+          publication_date?: string;
+          version?: string;
+          citation?: string;
+          licence?: string;
+          source_reference: string;
+          verification_status?: DatasetVerificationStatus;
+          last_updated_date?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          project_id?: string | null;
+          dataset_name?: string;
+          publishing_org?: string;
+          category?: DatasetCategory;
+          description?: string;
+          publication_date?: string;
+          version?: string;
+          citation?: string;
+          licence?: string;
+          source_reference?: string;
+          verification_status?: DatasetVerificationStatus;
+          last_updated_date?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      research_notes: {
+        Row: ResearchNoteRow;
+        Insert: {
+          id?: string;
+          project_id: string;
+          author_id: string;
+          title: string;
+          content?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          title?: string;
+          content?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      aggregate_surveillance: {
+        Row: AggregateSurveillanceRow;
+        Insert: {
+          id?: string;
+          project_id: string;
+          owner_id: string;
+          reporting_period: string;
+          country: string;
+          state_or_region: string;
+          published_case_count?: number | null;
+          published_recovery_count?: number | null;
+          published_death_count?: number | null;
+          source_reference: string;
+          import_batch_id?: string;
+          created_at?: string;
+        };
+        Update: Record<string, never>;
+        Relationships: [];
+      };
+      report_metrics: {
+        Row: ReportMetricsRow;
+        Insert: {
+          id?: string;
+          project_id?: string | null;
+          owner_id: string;
+          report_title: string;
+          auroc?: number | null;
+          recall?: number | null;
+          precision_score?: number | null;
+          f1_score?: number | null;
+          reported_baseline?: string;
+          evaluation_period?: string;
+          sample_count?: number | null;
+          publication_source: string;
+          limitations?: string;
+          verification_status?: EvaluationVerificationStatus;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          report_title?: string;
+          auroc?: number | null;
+          recall?: number | null;
+          precision_score?: number | null;
+          f1_score?: number | null;
+          reported_baseline?: string;
+          evaluation_period?: string;
+          sample_count?: number | null;
+          publication_source?: string;
+          limitations?: string;
+          verification_status?: EvaluationVerificationStatus;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      bookmarks: {
+        Row: BookmarkRow;
+        Insert: {
+          id?: string;
+          user_id: string;
+          resource_type: BookmarkResourceType;
+          resource_key: string;
+          title: string;
+          source_org?: string;
+          source_url?: string;
+          created_at?: string;
+        };
+        Update: Record<string, never>;
+        Relationships: [];
       };
     };
     Views: Record<string, never>;

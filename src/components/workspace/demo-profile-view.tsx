@@ -1,6 +1,6 @@
 "use client";
 
-import { FlaskConical, Save, ShieldCheck, Trash2 } from "lucide-react";
+import { Save, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { signOutAction } from "@/app/actions/auth";
@@ -19,10 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useDemoWorkspace } from "@/hooks/use-demo-workspace";
 import type { DemoSession } from "@/lib/demo/session";
-import {
-  clearDemoWorkspaceData,
-  updateDemoProfileInStorage,
-} from "@/lib/demo/storage";
+import { updateDemoProfileInStorage } from "@/lib/demo/storage";
 import { profileIdentitySchema } from "@/lib/workspace/validation";
 import { ROLE_DESCRIPTIONS, ROLE_LABELS } from "@/types/auth";
 
@@ -34,7 +31,7 @@ export function DemoProfileView({ demoSession }: { demoSession: DemoSession }) {
   }>({ status: "idle", message: "" });
 
   const displayName = workspace?.fullName || demoSession.fullName;
-  const organization = workspace?.organization ?? "Hackathon Demo Workspace";
+  const organization = workspace?.organization ?? "Nipah Public Health Demo Lab";
 
   function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -61,22 +58,14 @@ export function DemoProfileView({ demoSession }: { demoSession: DemoSession }) {
     );
     setFeedback({
       status: "success",
-      message: "Demo profile updated locally.",
-    });
-  }
-
-  function handleClearData() {
-    clearDemoWorkspaceData(demoSession);
-    setFeedback({
-      status: "success",
-      message: "All local demo projects and preferences were cleared.",
+      message: "Profile updated locally.",
     });
   }
 
   return (
     <DashboardShell
       pageTitle="Profile"
-      pageSubtitle="Demo Mode • Isolated browser identity"
+      pageSubtitle="Manage your research identity and inspect your assigned role"
       userEmail={demoSession.email}
       userName={displayName}
       role={demoSession.role}
@@ -88,27 +77,20 @@ export function DemoProfileView({ demoSession }: { demoSession: DemoSession }) {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <ShieldCheck className="size-4 text-teal-300" aria-hidden="true" />
-            Demo Role &amp; Session Standing
+            Assigned Role &amp; Standing
           </CardTitle>
           <CardDescription>
-            Demo sessions never grant Administrator privileges and are completely
-            isolated from Supabase accounts.
+            Demo accounts operate locally and cannot hold Administrator
+            privileges.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="teal">{ROLE_LABELS[demoSession.role]}</Badge>
-              <Badge variant="amber">
-                <FlaskConical className="size-3" aria-hidden="true" />
-                Unverified Demo Session
-              </Badge>
             </div>
             <p className="text-xs text-slate-400">
               {ROLE_DESCRIPTIONS[demoSession.role]}
-            </p>
-            <p className="font-mono text-[11px] text-slate-400">
-              Session ID: {demoSession.sessionId}
             </p>
           </div>
 
@@ -119,16 +101,6 @@ export function DemoProfileView({ demoSession }: { demoSession: DemoSession }) {
             >
               Open Settings
             </Link>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleClearData}
-              className="border-amber-400/30 text-amber-200 hover:bg-amber-500/10"
-            >
-              <Trash2 className="size-3.5" aria-hidden="true" />
-              Clear demo data
-            </Button>
             <form action={signOutAction}>
               <Button type="submit" variant="outline" size="sm">
                 Logout

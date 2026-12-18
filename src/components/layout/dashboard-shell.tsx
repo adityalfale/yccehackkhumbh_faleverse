@@ -2,10 +2,14 @@
 
 import { MotionConfig, motion } from "framer-motion";
 import {
+  Activity,
+  BarChart3,
+  BookOpen,
   Bot,
   Box,
   ChevronDown,
-  ClipboardCheck,
+  Database,
+  FileText,
   FolderKanban,
   History,
   LayoutDashboard,
@@ -17,7 +21,6 @@ import {
   Radio,
   Search,
   Settings,
-  Trash2,
   User,
   X,
 } from "lucide-react";
@@ -33,7 +36,6 @@ import {
 } from "@/hooks/use-bioscope-realtime";
 import type { DemoSession } from "@/lib/demo/session";
 import {
-  clearDemoWorkspaceData,
   DEMO_WORKSPACE_EVENT,
   readDemoWorkspace,
 } from "@/lib/demo/storage";
@@ -46,9 +48,13 @@ export interface DashboardNavItem {
   iconKey:
     | "overview"
     | "workspace"
+    | "knowledge"
+    | "datasets"
+    | "surveillance"
     | "visualization"
     | "evaluation"
     | "assistant"
+    | "reports"
     | "history"
     | "profile"
     | "settings";
@@ -58,24 +64,31 @@ export interface DashboardNavItem {
 export const DASHBOARD_NAV_ITEMS: DashboardNavItem[] = [
   { label: "Overview", href: "/dashboard", iconKey: "overview" },
   { label: "Research Workspace", href: "/workspace", iconKey: "workspace" },
+  { label: "Nipah Knowledge Hub", href: "/knowledge", iconKey: "knowledge" },
+  { label: "Dataset Registry", href: "/datasets", iconKey: "datasets" },
   {
-    label: "3D Visualisation",
+    label: "Historical Surveillance",
+    href: "/surveillance",
+    iconKey: "surveillance",
+  },
+  {
+    label: "3D Anatomy Explorer",
     href: "/visualization",
     iconKey: "visualization",
     upcoming: true,
   },
   {
-    label: "Evaluation Reports",
+    label: "Evaluation Dashboard",
     href: "/evaluation",
     iconKey: "evaluation",
-    upcoming: true,
   },
   {
-    label: "AI Assistant",
+    label: "AI Research Assistant",
     href: "/assistant",
     iconKey: "assistant",
     upcoming: true,
   },
+  { label: "Report Centre", href: "/reports", iconKey: "reports" },
   { label: "Research History", href: "/history", iconKey: "history" },
   { label: "Profile", href: "/profile", iconKey: "profile" },
   { label: "Settings", href: "/settings", iconKey: "settings" },
@@ -93,12 +106,20 @@ function NavIcon({
       return <LayoutDashboard className={className} aria-hidden="true" />;
     case "workspace":
       return <FolderKanban className={className} aria-hidden="true" />;
+    case "knowledge":
+      return <BookOpen className={className} aria-hidden="true" />;
+    case "datasets":
+      return <Database className={className} aria-hidden="true" />;
+    case "surveillance":
+      return <Activity className={className} aria-hidden="true" />;
     case "visualization":
       return <Box className={className} aria-hidden="true" />;
     case "evaluation":
-      return <ClipboardCheck className={className} aria-hidden="true" />;
+      return <BarChart3 className={className} aria-hidden="true" />;
     case "assistant":
       return <Bot className={className} aria-hidden="true" />;
+    case "reports":
+      return <FileText className={className} aria-hidden="true" />;
     case "history":
       return <History className={className} aria-hidden="true" />;
     case "profile":
@@ -270,7 +291,7 @@ export function DashboardShell({
                     BioScope
                   </span>
                   <span className="truncate font-mono text-[10px] tracking-widest text-cyan-300/80 uppercase">
-                    Research Lab
+                    Nipah Intelligence
                   </span>
                 </span>
               ) : null}
@@ -550,20 +571,6 @@ export function DashboardShell({
                           <Settings className="size-3.5 text-cyan-300" aria-hidden="true" />
                           Settings
                         </Link>
-                        {isDemoMode && demoSession ? (
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={() => {
-                              clearDemoWorkspaceData(demoSession);
-                              setProfileMenuOpen(false);
-                            }}
-                            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-amber-200 hover:bg-amber-500/10"
-                          >
-                            <Trash2 className="size-3.5" aria-hidden="true" />
-                            Clear demo data
-                          </button>
-                        ) : null}
                         <form action={signOutAction}>
                           <button
                             type="submit"

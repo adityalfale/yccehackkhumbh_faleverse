@@ -12,9 +12,15 @@ import { isDemoModeEnabled } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type {
   ActivityLogRow,
+  AggregateSurveillanceRow,
+  BookmarkRow,
+  DatasetMetadataRow,
   ProfileRow,
   ProjectMemberRow,
   ProjectRow,
+  PublicationRow,
+  ReportMetricsRow,
+  ResearchNoteRow,
   ResearchReportRow,
   UserPreferencesRow,
 } from "@/types/database";
@@ -34,6 +40,7 @@ export interface AuthenticatedContext {
 export interface DashboardWorkspaceData {
   projects: ProjectRow[];
   reports: ResearchReportRow[];
+  publications: PublicationRow[];
   managedUsers: ProfileRow[];
   activityLogs: ActivityLogRow[];
   queryErrors: string[];
@@ -136,6 +143,7 @@ export async function getDashboardWorkspaceData(
     return {
       projects: [],
       reports: [],
+      publications: [],
       managedUsers: [],
       activityLogs: [],
       queryErrors: [],
@@ -144,7 +152,7 @@ export async function getDashboardWorkspaceData(
 
   const queryErrors: string[] = [];
 
-  const [projectsResult, reportsResult] = await Promise.all([
+  const [projectsResult, reportsResult, publicationsResult] = await Promise.all([
     supabase
       .from("projects")
       .select("*")
@@ -155,6 +163,11 @@ export async function getDashboardWorkspaceData(
       .select("*")
       .order("updated_at", { ascending: false })
       .limit(50),
+    supabase
+      .from("publications")
+      .select("*")
+      .order("updated_at", { ascending: false })
+      .limit(50),
   ]);
 
   if (projectsResult.error) {
@@ -162,6 +175,9 @@ export async function getDashboardWorkspaceData(
   }
   if (reportsResult.error) {
     queryErrors.push(`Reports query: ${reportsResult.error.message}`);
+  }
+  if (publicationsResult.error) {
+    queryErrors.push(`Publications query: ${publicationsResult.error.message}`);
   }
 
   let managedUsers: ProfileRow[] = [];
@@ -198,6 +214,7 @@ export async function getDashboardWorkspaceData(
   return {
     projects: projectsResult.data ?? [],
     reports: reportsResult.data ?? [],
+    publications: publicationsResult.data ?? [],
     managedUsers,
     activityLogs,
     queryErrors,
@@ -208,11 +225,14 @@ export interface ProjectDetailsData {
   project: ProjectRow | null;
   members: ProjectMemberRow[];
   reports: ResearchReportRow[];
+  publications: PublicationRow[];
+  notes: ResearchNoteRow[];
+  surveillance: AggregateSurveillanceRow[];
   queryError: string | null;
 }
 
 /**
- * Fetches an individual project with its authorized members and reports via RLS.
+ * Fetches an individual project with its authorized members, publications, notes, surveillance, and reports via RLS.
  */
 export async function getProjectDetailsData(
   projectId: string,
@@ -223,6 +243,9 @@ export async function getProjectDetailsData(
       project: null,
       members: [],
       reports: [],
+      publications: [],
+      notes: [],
+      surveillance: [],
       queryError: null,
     };
   }
@@ -233,11 +256,21 @@ export async function getProjectDetailsData(
       project: null,
       members: [],
       reports: [],
+      publications: [],
+      notes: [],
+      surveillance: [],
       queryError: null,
     };
   }
 
-  const [projectRes, membersRes, reportsRes] = await Promise.all([
+  const [
+    projectRes,
+    membersRes,
+    reportsRes,
+    publicationsRes,
+    notesRes,
+    surveillanceRes,
+  ] = await Promise.all([
     supabase.from("projects").select("*").eq("id", projectId).maybeSingle(),
     supabase
       .from("project_members")
@@ -249,18 +282,131 @@ export async function getProjectDetailsData(
       .select("*")
       .eq("project_id", projectId)
       .order("updated_at", { ascending: false }),
+    supabase
+      .from("publications")
+      .select("*")
+      .eq("project_id", projectId)
+      .order("updated_at", { ascending: false }),
+    supabase
+      .from("research_notes")
+      .select("*")
+      .eq("project_id", projectId)
+      .order("updated_at", { ascending: false }),
+    supabase
+      .from("aggregate_surveillance")
+      .select("*")
+      .eq("project_id", projectId)
+      .order("reporting_period", { ascending: false }),
   ]);
 
   const errors = [
     projectRes.error?.message,
     membersRes.error?.message,
     reportsRes.error?.message,
+    publicationsRes.error?.message,
+    notesRes.error?.message,
+    surveillanceRes.error?.message,
   ].filter(Boolean);
 
   return {
     project: projectRes.data ?? null,
     members: membersRes.data ?? [],
     reports: reportsRes.data ?? [],
+    publications: publicationsRes.data ?? [],
+    notes: notesRes.data ?? [],
+    surveillance: surveillanceRes.data ?? [],
     queryError: errors.length > 0 ? errors.join(" | ") : null,
+  };
+}
+
+export async function getPhase5EvidenceData(profile: ProfileRow | null): Promise<{
+  projects: ProjectRow[];
+  publications: PublicationRow[];
+  datasets: DatasetMetadataRow[];
+  surveillance: AggregateSurveillanceRow[];
+  metrics: ReportMetricsRow[];
+  reports: ResearchReportRow[];
+  bookmarks: BookmarkRow[];
+  queryErrors: string[];
+}> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase || !profile || !profile.is_active) {
+    return {
+      projects: [],
+      publications: [],
+      datasets: [],
+      surveillance: [],
+      metrics: [],
+      reports: [],
+      bookmarks: [],
+      queryErrors: [],
+    };
+  }
+
+  const [
+    projectsRes,
+    publicationsRes,
+    datasetsRes,
+    surveillanceRes,
+    metricsRes,
+    reportsRes,
+    bookmarksRes,
+  ] = await Promise.all([
+    supabase
+      .from("projects")
+      .select("*")
+      .order("updated_at", { ascending: false })
+      .limit(50),
+    supabase
+      .from("publications")
+      .select("*")
+      .order("updated_at", { ascending: false })
+      .limit(100),
+    supabase
+      .from("dataset_metadata")
+      .select("*")
+      .order("updated_at", { ascending: false })
+      .limit(100),
+    supabase
+      .from("aggregate_surveillance")
+      .select("*")
+      .order("reporting_period", { ascending: true })
+      .limit(500),
+    supabase
+      .from("report_metrics")
+      .select("*")
+      .order("updated_at", { ascending: false })
+      .limit(100),
+    supabase
+      .from("research_reports")
+      .select("*")
+      .order("updated_at", { ascending: false })
+      .limit(100),
+    supabase
+      .from("bookmarks")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(200),
+  ]);
+
+  const queryErrors = [
+    projectsRes.error?.message,
+    publicationsRes.error?.message,
+    datasetsRes.error?.message,
+    surveillanceRes.error?.message,
+    metricsRes.error?.message,
+    reportsRes.error?.message,
+    bookmarksRes.error?.message,
+  ].filter((msg): msg is string => Boolean(msg));
+
+  return {
+    projects: projectsRes.data ?? [],
+    publications: publicationsRes.data ?? [],
+    datasets: datasetsRes.data ?? [],
+    surveillance: surveillanceRes.data ?? [],
+    metrics: metricsRes.data ?? [],
+    reports: reportsRes.data ?? [],
+    bookmarks: bookmarksRes.data ?? [],
+    queryErrors,
   };
 }

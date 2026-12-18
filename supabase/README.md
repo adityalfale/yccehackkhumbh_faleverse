@@ -2,18 +2,15 @@
 
 This directory contains version-controlled PostgreSQL migrations for BioScope. **Do not** run automated migrations against the remote database without reviewing them first.
 
-## 1. Apply the Initial Schema Migration
+## 1. Apply the Schema Migrations (In Order)
 
 1. Open your Supabase project dashboard (`https://supabase.com/dashboard`).
 2. Navigate to **SQL Editor** -> **New query**.
-3. Copy the full contents of `supabase/migrations/202612180001_initial_bioscope_schema.sql` and run it.
-4. Verify in **Table Editor** that all 6 tables exist with **RLS enabled**:
-   - `public.profiles`
-   - `public.projects`
-   - `public.project_members`
-   - `public.research_reports`
-   - `public.activity_logs`
-   - `public.user_preferences`
+3. Run `supabase/migrations/202612180001_initial_bioscope_schema.sql` first.
+4. Run `supabase/migrations/202612180002_phase5_research_evidence.sql` second.
+5. Verify in **Table Editor** that all 12 tables exist with **RLS enabled**:
+   - Phase 3: `public.profiles`, `public.projects`, `public.project_members`, `public.research_reports`, `public.activity_logs`, `public.user_preferences`
+   - Phase 5: `public.publications`, `public.dataset_metadata`, `public.research_notes`, `public.aggregate_surveillance`, `public.report_metrics`, `public.bookmarks`
 
 ## 2. Configure Supabase Authentication URLs
 

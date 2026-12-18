@@ -33,7 +33,7 @@ export function BioScopeHeader({
               BioScope
             </span>
             <span className="hidden font-mono text-[10px] tracking-widest text-cyan-300/80 uppercase sm:block">
-              Research Workspace
+              Nipah Research
             </span>
           </span>
         </Link>

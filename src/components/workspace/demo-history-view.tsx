@@ -19,8 +19,16 @@ export function DemoHistoryView({ demoSession }: { demoSession: DemoSession }) {
   const { workspace } = useDemoWorkspace(demoSession);
   const displayName = workspace?.fullName || demoSession.fullName;
   const projects = workspace?.projects ?? [];
+  const publications = workspace?.publications ?? [];
+  const reports = workspace?.reports ?? [];
   const activityLogs = workspace?.activityLogs ?? [];
-  const timeline = buildActivityTimeline(projects, [], activityLogs, 30);
+  const timeline = buildActivityTimeline(
+    projects,
+    reports,
+    activityLogs,
+    30,
+    publications,
+  );
 
   return (
     <DashboardShell
