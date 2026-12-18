@@ -10,6 +10,7 @@ import {
   ChevronDown,
   Database,
   FileText,
+  FolderClock,
   FolderKanban,
   History,
   LayoutDashboard,
@@ -21,6 +22,7 @@ import {
   Radio,
   Search,
   Settings,
+  UploadCloud,
   User,
   X,
 } from "lucide-react";
@@ -55,6 +57,8 @@ export interface DashboardNavItem {
   iconKey:
     | "overview"
     | "workspace"
+    | "upload"
+    | "upload-history"
     | "knowledge"
     | "datasets"
     | "surveillance"
@@ -82,6 +86,18 @@ export const DASHBOARD_NAV_ITEMS: DashboardNavItem[] = [
     href: "/workspace",
     group: "MAIN",
     iconKey: "workspace",
+  },
+  {
+    label: "Upload Research Data",
+    href: "/upload",
+    group: "MAIN",
+    iconKey: "upload",
+  },
+  {
+    label: "Upload History",
+    href: "/uploads/history",
+    group: "MAIN",
+    iconKey: "upload-history",
   },
   {
     label: "Nipah Knowledge Hub",
@@ -147,6 +163,10 @@ function NavIcon({
       return <LayoutDashboard className={className} aria-hidden="true" />;
     case "workspace":
       return <FolderKanban className={className} aria-hidden="true" />;
+    case "upload":
+      return <UploadCloud className={className} aria-hidden="true" />;
+    case "upload-history":
+      return <FolderClock className={className} aria-hidden="true" />;
     case "knowledge":
       return <BookOpen className={className} aria-hidden="true" />;
     case "datasets":

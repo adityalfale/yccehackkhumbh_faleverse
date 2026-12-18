@@ -8,6 +8,8 @@ export const PROTECTED_ROUTES = [
   "/dashboard",
   "/workspace",
   "/projects",
+  "/upload",
+  "/uploads",
   "/knowledge",
   "/datasets",
   "/surveillance",

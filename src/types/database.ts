@@ -236,6 +236,30 @@ export type AssistantMessageRow = {
   created_at: string;
 };
 
+export type UploadedDocumentRow = {
+  id: string;
+  owner_id: string;
+  project_id: string | null;
+  batch_id: string;
+  file_name: string;
+  relative_path: string;
+  folder_name: string;
+  format: "json" | "csv" | "xlsx" | "pdf" | "txt" | "markdown";
+  mime_type: string;
+  file_size: number;
+  sha256_hash: string;
+  validation_status: "valid" | "warning" | "invalid" | "unsupported";
+  validation_summary: Json;
+  upload_status: "pending" | "uploading" | "uploaded" | "failed" | "cancelled";
+  storage_bucket: string;
+  storage_path: string;
+  preview_excerpt: string;
+  record_count: number | null;
+  field_count: number | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type BookmarkRow = {
   id: string;
   user_id: string;
@@ -566,6 +590,39 @@ export type Database = {
           created_at?: string;
         };
         Update: Record<string, never>;
+        Relationships: [];
+      };
+      uploaded_documents: {
+        Row: UploadedDocumentRow;
+        Insert: {
+          id?: string;
+          owner_id: string;
+          project_id?: string | null;
+          batch_id: string;
+          file_name: string;
+          relative_path: string;
+          folder_name?: string;
+          format: "json" | "csv" | "xlsx" | "pdf" | "txt" | "markdown";
+          mime_type: string;
+          file_size: number;
+          sha256_hash?: string;
+          validation_status: "valid" | "warning" | "invalid" | "unsupported";
+          validation_summary?: Json;
+          upload_status: "pending" | "uploading" | "uploaded" | "failed" | "cancelled";
+          storage_bucket?: string;
+          storage_path: string;
+          preview_excerpt?: string;
+          record_count?: number | null;
+          field_count?: number | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          project_id?: string | null;
+          upload_status?: "pending" | "uploading" | "uploaded" | "failed" | "cancelled";
+          validation_summary?: Json;
+          updated_at?: string;
+        };
         Relationships: [];
       };
     };

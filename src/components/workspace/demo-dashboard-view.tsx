@@ -9,6 +9,7 @@ import {
   FolderPlus,
   PlusCircle,
   ShieldCheck,
+  UploadCloud,
 } from "lucide-react";
 import Link from "next/link";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
@@ -20,6 +21,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DashboardUploadsOverview } from "@/components/upload/recent-uploads-section";
 import { ActivityChart } from "@/components/workspace/activity-chart";
 import { useDemoWorkspace } from "@/hooks/use-demo-workspace";
 import { hasPermission } from "@/lib/auth/rbac";
@@ -53,6 +55,7 @@ export function DemoDashboardView({ demoSession }: { demoSession: DemoSession })
 
   const projects = workspace?.projects ?? [];
   const publications = workspace?.publications ?? [];
+  const datasets = workspace?.datasetMetadata ?? [];
   const reports = workspace?.reports ?? [];
   const activityLogs = workspace?.activityLogs ?? [];
   const displayName = workspace?.fullName || demoSession.fullName;
@@ -110,6 +113,15 @@ export function DemoDashboardView({ demoSession }: { demoSession: DemoSession })
             >
               <FolderPlus className="size-3.5" aria-hidden="true" />
               Create Research Project
+            </Link>
+          ) : null}
+          {canCreateProject ? (
+            <Link
+              href="/upload"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-cyan-400/35 bg-cyan-400/15 px-3.5 text-xs font-medium text-cyan-100 hover:bg-cyan-400/25"
+            >
+              <UploadCloud className="size-3.5 text-cyan-300" aria-hidden="true" />
+              Upload Research Data
             </Link>
           ) : null}
           <Link
@@ -216,6 +228,13 @@ export function DemoDashboardView({ demoSession }: { demoSession: DemoSession })
           </CardContent>
         </Card>
       </section>
+
+      {/* Demo Upload Metrics & Recent Uploads */}
+      <DashboardUploadsOverview
+        demoSession={demoSession}
+        registeredDatasetsCount={datasets.length}
+        generatedReportsCount={metrics.totalReports}
+      />
 
       {/* Chart + Timeline */}
       <section className="grid gap-6 lg:grid-cols-12">

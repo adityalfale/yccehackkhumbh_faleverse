@@ -74,6 +74,14 @@ export function useBioScopeRealtime(enabled = true): BioScopeRealtimeState {
           router.refresh();
         },
       )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "uploaded_documents" },
+        () => {
+          setLastEventAt(new Date().toISOString());
+          router.refresh();
+        },
+      )
       .subscribe((subscriptionStatus) => {
         if (subscriptionStatus === "SUBSCRIBED") {
           setStatus("subscribed");

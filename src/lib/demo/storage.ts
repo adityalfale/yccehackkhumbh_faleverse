@@ -1,4 +1,5 @@
 import type { DemoSession } from "@/lib/demo/session";
+import { clearDemoUploadsFromIndexedDb } from "@/lib/upload/indexeddb";
 import type { ParsedSurveillanceRow } from "@/lib/workspace/csv-surveillance";
 import {
   buildProjectSlug,
@@ -757,6 +758,7 @@ export function updateDemoPreferencesInStorage(
 export function clearDemoWorkspaceData(session: DemoSession): DemoWorkspaceState {
   if (typeof window !== "undefined") {
     window.localStorage.removeItem(getDemoStorageKey(session.sessionId));
+    void clearDemoUploadsFromIndexedDb(session).catch(() => undefined);
   }
   const resetState = createInitialDemoWorkspace(session);
   writeDemoWorkspace(resetState);

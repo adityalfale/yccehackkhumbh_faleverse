@@ -22,6 +22,7 @@ import type {
   ReportMetricsRow,
   ResearchNoteRow,
   ResearchReportRow,
+  UploadedDocumentRow,
   UserPreferencesRow,
 } from "@/types/database";
 
@@ -41,6 +42,8 @@ export interface DashboardWorkspaceData {
   projects: ProjectRow[];
   reports: ResearchReportRow[];
   publications: PublicationRow[];
+  datasets: DatasetMetadataRow[];
+  uploadedDocuments: UploadedDocumentRow[];
   managedUsers: ProfileRow[];
   activityLogs: ActivityLogRow[];
   queryErrors: string[];
@@ -144,6 +147,8 @@ export async function getDashboardWorkspaceData(
       projects: [],
       reports: [],
       publications: [],
+      datasets: [],
+      uploadedDocuments: [],
       managedUsers: [],
       activityLogs: [],
       queryErrors: [],
@@ -152,7 +157,13 @@ export async function getDashboardWorkspaceData(
 
   const queryErrors: string[] = [];
 
-  const [projectsResult, reportsResult, publicationsResult] = await Promise.all([
+  const [
+    projectsResult,
+    reportsResult,
+    publicationsResult,
+    datasetsResult,
+    uploadsResult,
+  ] = await Promise.all([
     supabase
       .from("projects")
       .select("*")
@@ -168,6 +179,16 @@ export async function getDashboardWorkspaceData(
       .select("*")
       .order("updated_at", { ascending: false })
       .limit(50),
+    supabase
+      .from("dataset_metadata")
+      .select("*")
+      .order("updated_at", { ascending: false })
+      .limit(50),
+    supabase
+      .from("uploaded_documents")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(50),
   ]);
 
   if (projectsResult.error) {
@@ -178,6 +199,12 @@ export async function getDashboardWorkspaceData(
   }
   if (publicationsResult.error) {
     queryErrors.push(`Publications query: ${publicationsResult.error.message}`);
+  }
+  if (datasetsResult.error) {
+    queryErrors.push(`Datasets query: ${datasetsResult.error.message}`);
+  }
+  if (uploadsResult.error) {
+    queryErrors.push(`Uploaded documents query: ${uploadsResult.error.message}`);
   }
 
   let managedUsers: ProfileRow[] = [];
@@ -215,6 +242,8 @@ export async function getDashboardWorkspaceData(
     projects: projectsResult.data ?? [],
     reports: reportsResult.data ?? [],
     publications: publicationsResult.data ?? [],
+    datasets: datasetsResult.data ?? [],
+    uploadedDocuments: uploadsResult.data ?? [],
     managedUsers,
     activityLogs,
     queryErrors,

@@ -8,6 +8,7 @@ import {
   FolderPlus,
   PlusCircle,
   ShieldCheck,
+  UploadCloud,
   UserCog,
 } from "lucide-react";
 import Link from "next/link";
@@ -25,6 +26,7 @@ import {
 import { ActivityChart } from "@/components/workspace/activity-chart";
 import { AdminUserManagement } from "@/components/workspace/admin-user-management";
 import { DemoDashboardView } from "@/components/workspace/demo-dashboard-view";
+import { DashboardUploadsOverview } from "@/components/upload/recent-uploads-section";
 import { hasPermission } from "@/lib/auth/rbac";
 import {
   getDashboardWorkspaceData,
@@ -129,6 +131,15 @@ async function DashboardContent() {
             >
               <FolderPlus className="size-3.5" aria-hidden="true" />
               Create Research Project
+            </Link>
+          ) : null}
+          {canCreateProject ? (
+            <Link
+              href="/upload"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-cyan-400/35 bg-cyan-400/15 px-3.5 text-xs font-medium text-cyan-100 hover:bg-cyan-400/25"
+            >
+              <UploadCloud className="size-3.5 text-cyan-300" aria-hidden="true" />
+              Upload Research Data
             </Link>
           ) : null}
           <Link
@@ -262,6 +273,13 @@ async function DashboardContent() {
           </CardContent>
         </Card>
       </section>
+
+      {/* Upload Metrics & Recent Uploads */}
+      <DashboardUploadsOverview
+        initialUploadedDocs={workspace.uploadedDocuments}
+        registeredDatasetsCount={workspace.datasets.length}
+        generatedReportsCount={metrics.totalReports}
+      />
 
       {/* Chart + Recent Activity Timeline */}
       <section className="grid gap-6 lg:grid-cols-12">
