@@ -89,10 +89,9 @@ describe("Phase 4 dashboard and workspace UI", () => {
     expect(
       screen.getByRole("link", { name: "3D Anatomy Explorer" }),
     ).toBeDefined();
-    const aiItem = screen
-      .getByText("AI Research Assistant")
-      .closest("span[aria-disabled='true']");
-    expect(aiItem).not.toBeNull();
+    expect(
+      screen.getByRole("link", { name: "AI Research Assistant" }),
+    ).toBeDefined();
   });
 
   it("filters projects by search and status and hides creation from Public Health Analysts", () => {

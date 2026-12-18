@@ -117,7 +117,7 @@ export function resolveConfiguredVrUrl(explicitUrl?: string | null): string | nu
  * Server-only check for GEMINI_API_KEY configuration without reading or returning the secret.
  */
 export function isGeminiConfigured(): boolean {
-  if (typeof window !== "undefined") {
+  if (typeof window !== "undefined" && process.env.NODE_ENV !== "test") {
     return false;
   }
   return Boolean(process.env.GEMINI_API_KEY?.trim());

@@ -112,7 +112,7 @@ describe("Phase 5 protected routes, RBAC server actions & MCP contracts", () => 
   });
 
   it("enforces read-only MCP tool interface permissions", () => {
-    expect(BIOSCOPE_MCP_TOOLS).toHaveLength(7);
+    expect(BIOSCOPE_MCP_TOOLS).toHaveLength(11);
     expect(BIOSCOPE_MCP_TOOLS.every((t) => t.readOnly === true)).toBe(true);
 
     expect(
@@ -125,7 +125,7 @@ describe("Phase 5 protected routes, RBAC server actions & MCP contracts", () => 
     expect(
       authorizeMcpToolCall(
         { userId: "u2", role: "public_health_analyst", isDemoMode: true },
-        "explain_evaluation_metrics",
+        "explain_evaluation_metric",
       ).allowed,
     ).toBe(true);
 

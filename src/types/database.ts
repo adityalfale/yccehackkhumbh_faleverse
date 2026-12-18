@@ -193,8 +193,47 @@ export type ReportMetricsRow = {
   publication_source: string;
   limitations: string;
   verification_status: EvaluationVerificationStatus;
+  evaluation_method?: string;
+  evaluation_date?: string;
+  training_period?: string;
+  source_citation?: string;
   created_at: string;
   updated_at: string;
+};
+
+export type AssistantToolActivityEntry = {
+  toolName: string;
+  status: "completed" | "blocked" | "timeout" | "error";
+  startedAt: string;
+  completedAt: string;
+  recordCount: number;
+  sanitizedSummary: string;
+};
+
+export type AssistantSourceRef = {
+  title: string;
+  sourceType: "project" | "report" | "publication" | "dataset" | "anatomy" | "metric";
+  url?: string;
+};
+
+export type AssistantConversationRow = {
+  id: string;
+  user_id: string;
+  project_id: string | null;
+  title: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AssistantMessageRow = {
+  id: string;
+  conversation_id: string;
+  user_id: string;
+  role: "user" | "assistant";
+  content: string;
+  tool_activity: AssistantToolActivityEntry[];
+  sources: AssistantSourceRef[];
+  created_at: string;
 };
 
 export type BookmarkRow = {
@@ -492,6 +531,38 @@ export type Database = {
           title: string;
           source_org?: string;
           source_url?: string;
+          created_at?: string;
+        };
+        Update: Record<string, never>;
+        Relationships: [];
+      };
+      assistant_conversations: {
+        Row: AssistantConversationRow;
+        Insert: {
+          id?: string;
+          user_id: string;
+          project_id?: string | null;
+          title: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          project_id?: string | null;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      assistant_messages: {
+        Row: AssistantMessageRow;
+        Insert: {
+          id?: string;
+          conversation_id: string;
+          user_id: string;
+          role: "user" | "assistant";
+          content: string;
+          tool_activity?: AssistantToolActivityEntry[];
+          sources?: AssistantSourceRef[];
           created_at?: string;
         };
         Update: Record<string, never>;

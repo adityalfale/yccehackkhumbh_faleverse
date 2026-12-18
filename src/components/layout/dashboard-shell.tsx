@@ -118,7 +118,6 @@ export const DASHBOARD_NAV_ITEMS: DashboardNavItem[] = [
     href: "/assistant",
     group: "INTELLIGENCE",
     iconKey: "assistant",
-    upcoming: true,
   },
   {
     label: "Report Centre",
