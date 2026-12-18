@@ -156,6 +156,10 @@ export function EvaluationDashboardView({
       evaluationPeriod: String(fd.get("evaluationPeriod") ?? "") || "Unavailable",
       sampleCount: parseOptInt("sampleCount"),
       publicationSource: String(fd.get("publicationSource") ?? ""),
+      evaluationMethod: String(fd.get("evaluationMethod") ?? "") || "Unavailable",
+      evaluationDate: String(fd.get("evaluationDate") ?? "") || "Unavailable",
+      trainingPeriod: String(fd.get("trainingPeriod") ?? "") || "Unavailable",
+      sourceCitation: String(fd.get("sourceCitation") ?? ""),
       limitations: String(fd.get("limitations") ?? ""),
       verificationStatus:
         (String(fd.get("verificationStatus") ?? "") as
@@ -387,6 +391,38 @@ export function EvaluationDashboardView({
                       />
                     </div>
                     <div className="space-y-1.5">
+                      <Label htmlFor="eval-method">Evaluation method</Label>
+                      <Input
+                        id="eval-method"
+                        name="evaluationMethod"
+                        placeholder="Cross-validation / held-out cohort / Unavailable"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="eval-date">Evaluation date</Label>
+                      <Input
+                        id="eval-date"
+                        name="evaluationDate"
+                        placeholder="2024 or Unavailable"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="eval-training">Published training period</Label>
+                      <Input
+                        id="eval-training"
+                        name="trainingPeriod"
+                        placeholder="2001–2018 or Unavailable"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="eval-citation">Source citation / DOI</Label>
+                      <Input
+                        id="eval-citation"
+                        name="sourceCitation"
+                        placeholder="Full citation or DOI"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
                       <Label htmlFor="eval-project">Linked project</Label>
                       <select
                         id="eval-project"
@@ -513,6 +549,13 @@ export function EvaluationDashboardView({
                         <p className="text-[11px] text-cyan-300/90">
                           {row.publication_source}
                         </p>
+                        {row.evaluation_method || row.evaluation_date || row.training_period ? (
+                          <p className="mt-0.5 text-[11px] text-slate-400">
+                            Method: {row.evaluation_method || "Unavailable"} • Training:{" "}
+                            {row.training_period || "Unavailable"} • Date:{" "}
+                            {row.evaluation_date || "Unavailable"}
+                          </p>
+                        ) : null}
                         {row.limitations ? (
                           <p className="mt-1 text-[11px] text-slate-400">
                             Limitations: {row.limitations}

@@ -18,7 +18,7 @@ import {
   Upload,
   Users,
 } from "lucide-react";
-import { useActionState, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import { useActionState, useMemo, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 import {
   addPublicationAction,
   createReportAction,
@@ -269,9 +269,7 @@ export function ProjectDetailTabs({
     });
   }
 
-  function handleCsvFileUpload(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (!file) return;
+  function readDroppedOrSelectedCsvFile(file: File) {
     const metaError = validateSurveillanceCsvFileMeta(file.name);
     if (metaError) {
       setCsvFileError(metaError);
@@ -286,6 +284,20 @@ export function ProjectDetailTabs({
       setCsvPreviewReport(validateAggregateSurveillanceCsv(text));
     };
     reader.readAsText(file);
+  }
+
+  function handleCsvFileUpload(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    readDroppedOrSelectedCsvFile(file);
+  }
+
+  function handleCsvDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    const file = event.dataTransfer.files?.[0];
+    if (file) {
+      readDroppedOrSelectedCsvFile(file);
+    }
   }
 
   function handleValidateCsvClick() {
@@ -788,13 +800,17 @@ export function ProjectDetailTabs({
                   <AuthFeedback status="error" message={csvFileError} />
                 ) : null}
 
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <div
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={handleCsvDrop}
+                  className="flex flex-col gap-3 rounded-xl border border-dashed border-cyan-400/30 bg-[#081224]/70 p-3 sm:flex-row sm:items-center"
+                >
                   <Label
                     htmlFor="csv-file-upload"
                     className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-cyan-400/30 bg-[#081224] px-3.5 py-2 text-xs font-medium text-cyan-200 hover:bg-cyan-400/10"
                   >
                     <Upload className="size-3.5" aria-hidden="true" />
-                    Choose .csv file
+                    Choose or drop .csv file
                   </Label>
                   <input
                     id="csv-file-upload"
@@ -804,8 +820,8 @@ export function ProjectDetailTabs({
                     className="sr-only"
                   />
                   <span className="text-xs text-slate-400">
-                    Or paste CSV rows directly below and run validation before
-                    saving.
+                    Drag and drop a .csv file here, or paste aggregate CSV rows
+                    below and run validation before importing.
                   </span>
                 </div>
 

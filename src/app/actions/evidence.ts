@@ -10,6 +10,7 @@ import {
   createReportSchema,
   reportMetricsSchema,
   researchNoteSchema,
+  updateReportSchema,
 } from "@/lib/workspace/validation";
 
 export interface EvidenceActionState {
@@ -408,6 +409,10 @@ export async function addReportMetricsAction(
     evaluationPeriod: str(formData, "evaluationPeriod") || "Unavailable",
     sampleCount: nullableInt(formData, "sampleCount"),
     publicationSource: str(formData, "publicationSource"),
+    evaluationMethod: str(formData, "evaluationMethod") || "Unavailable",
+    evaluationDate: str(formData, "evaluationDate") || "Unavailable",
+    trainingPeriod: str(formData, "trainingPeriod") || "Unavailable",
+    sourceCitation: str(formData, "sourceCitation") || "",
     limitations: str(formData, "limitations"),
     verificationStatus:
       (str(formData, "verificationStatus") as
@@ -464,6 +469,7 @@ export async function createReportAction(
   _prevState: EvidenceActionState,
   formData: FormData,
 ): Promise<EvidenceActionState> {
+  const isDraft = str(formData, "saveMode") === "draft";
   const parsed = createReportSchema.safeParse({
     projectId: str(formData, "projectId"),
     title: str(formData, "title"),
@@ -471,6 +477,7 @@ export async function createReportAction(
     reportType: str(formData, "reportType") || "aggregate_summary",
     visibility: str(formData, "visibility") || "project",
     isExportable: str(formData, "isExportable") !== "false",
+    isDraft,
   });
 
   if (!parsed.success) {
@@ -499,9 +506,10 @@ export async function createReportAction(
     title: parsed.data.title,
     summary: parsed.data.summary,
     report_type: parsed.data.reportType,
-    visibility: parsed.data.visibility,
+    visibility: parsed.data.isDraft ? "private" : parsed.data.visibility,
     is_exportable: parsed.data.isExportable,
-    published_at: new Date().toISOString(),
+    aggregate_metadata: { status: parsed.data.isDraft ? "draft" : "published" },
+    published_at: parsed.data.isDraft ? null : new Date().toISOString(),
   });
 
   if (error) {
@@ -509,7 +517,79 @@ export async function createReportAction(
   }
 
   revalidateWorkspacePaths(parsed.data.projectId);
-  return { status: "success", message: `Report "${parsed.data.title}" saved.` };
+  return {
+    status: "success",
+    message: parsed.data.isDraft
+      ? `Draft "${parsed.data.title}" saved.`
+      : `Report "${parsed.data.title}" saved.`,
+  };
+}
+
+export async function updateReportAction(
+  _prevState: EvidenceActionState,
+  formData: FormData,
+): Promise<EvidenceActionState> {
+  const parsed = updateReportSchema.safeParse({
+    reportId: str(formData, "reportId"),
+    title: str(formData, "title"),
+    summary: str(formData, "summary"),
+    reportType: str(formData, "reportType") || "aggregate_summary",
+    visibility: str(formData, "visibility") || "project",
+    saveMode:
+      (str(formData, "saveMode") as "publish" | "draft" | "archive") ||
+      "publish",
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: "Please review the updated report fields.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  const actor = await resolveActor();
+  if (actor.error || !actor.supabase || !actor.userId || !actor.role) {
+    return { status: "error", message: actor.error ?? "Authentication required." };
+  }
+
+  if (!hasPermission(actor.role, "reports:manage_authorized")) {
+    return {
+      status: "error",
+      message: "Forbidden: only Researchers and Administrators can edit reports.",
+    };
+  }
+
+  const statusTag =
+    parsed.data.saveMode === "archive"
+      ? "archived"
+      : parsed.data.saveMode === "draft"
+        ? "draft"
+        : "published";
+
+  const { error } = await actor.supabase
+    .from("research_reports")
+    .update({
+      title: parsed.data.title,
+      summary: parsed.data.summary,
+      report_type: parsed.data.reportType,
+      visibility:
+        parsed.data.saveMode === "draft" ? "private" : parsed.data.visibility,
+      aggregate_metadata: { status: statusTag },
+      published_at:
+        parsed.data.saveMode === "publish" ? new Date().toISOString() : null,
+    })
+    .eq("id", parsed.data.reportId);
+
+  if (error) {
+    return { status: "error", message: error.message };
+  }
+
+  revalidateWorkspacePaths();
+  return {
+    status: "success",
+    message: `Report "${parsed.data.title}" (${statusTag}) updated.`,
+  };
 }
 
 export async function toggleBookmarkAction(

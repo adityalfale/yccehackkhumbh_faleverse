@@ -52,6 +52,7 @@ import type {
   DatasetCategory,
   DatasetMetadataRow,
   DatasetVerificationStatus,
+  ProjectRow,
 } from "@/types/database";
 
 const INITIAL_STATE: EvidenceActionState = { status: "idle", message: "" };
@@ -89,6 +90,7 @@ interface DatasetRegistryViewProps {
   userName?: string | null;
   role: UserRole | null;
   reducedMotion?: boolean;
+  initialProjects?: ProjectRow[];
   initialDatasets?: DatasetMetadataRow[];
   initialBookmarks?: BookmarkRow[];
   demoSession?: DemoSession | null;
@@ -99,6 +101,7 @@ export function DatasetRegistryView({
   userName,
   role,
   reducedMotion = false,
+  initialProjects = [],
   initialDatasets = [],
   initialBookmarks = [],
   demoSession = null,
@@ -106,6 +109,11 @@ export function DatasetRegistryView({
   const { workspace } = useDemoWorkspace(demoSession);
   const isDemoMode = Boolean(demoSession);
   const canAuthor = hasPermission(role, "projects:create");
+  const projects = useMemo(
+    () => (isDemoMode ? (workspace?.projects ?? []) : initialProjects),
+    [isDemoMode, workspace?.projects, initialProjects],
+  );
+  const [targetProjectId, setTargetProjectId] = useState<string>("");
 
   const userDatasets = useMemo(
     () =>
@@ -721,6 +729,85 @@ export function DatasetRegistryView({
                 </dd>
               </div>
             </dl>
+
+            {canAuthor && projects.length > 0 ? (
+              <div className="mt-5 space-y-2 border-t border-cyan-400/15 pt-4 text-xs">
+                <p className="font-semibold text-slate-200">
+                  Save Dataset Reference to Research Project
+                </p>
+                {isDemoMode ? (
+                  <div className="flex flex-wrap gap-2">
+                    <select
+                      aria-label="Target project for dataset"
+                      value={targetProjectId || projects[0]?.id || ""}
+                      onChange={(e) => setTargetProjectId(e.target.value)}
+                      className="h-9 flex-1 rounded-lg border border-cyan-400/20 bg-[#060d1b] px-2.5 text-xs text-slate-100"
+                    >
+                      {projects.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.title}
+                        </option>
+                      ))}
+                    </select>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => {
+                        if (!demoSession) return;
+                        addDemoDatasetMetadataInStorage(demoSession, {
+                          projectId: targetProjectId || projects[0]?.id || "",
+                          datasetName: drawerItem.datasetName,
+                          publishingOrg: drawerItem.publishingOrg,
+                          category: drawerItem.category,
+                          description: drawerItem.description,
+                          publicationDate: drawerItem.publicationDate,
+                          version: drawerItem.version,
+                          citation: drawerItem.citation,
+                          licence: drawerItem.licence,
+                          sourceReference: drawerItem.sourceReference,
+                          verificationStatus: drawerItem.verificationStatus,
+                          lastUpdatedDate: drawerItem.lastUpdatedDate,
+                        });
+                        setDemoState({
+                          status: "success",
+                          message: `Saved "${drawerItem.datasetName}" to project workspace.`,
+                        });
+                      }}
+                    >
+                      Save to project
+                    </Button>
+                  </div>
+                ) : (
+                  <form action={formAction} className="flex flex-wrap gap-2">
+                    <input type="hidden" name="datasetName" value={drawerItem.datasetName} />
+                    <input type="hidden" name="publishingOrg" value={drawerItem.publishingOrg} />
+                    <input type="hidden" name="category" value={drawerItem.category} />
+                    <input type="hidden" name="description" value={drawerItem.description} />
+                    <input type="hidden" name="publicationDate" value={drawerItem.publicationDate} />
+                    <input type="hidden" name="version" value={drawerItem.version} />
+                    <input type="hidden" name="citation" value={drawerItem.citation} />
+                    <input type="hidden" name="licence" value={drawerItem.licence} />
+                    <input type="hidden" name="sourceReference" value={drawerItem.sourceReference} />
+                    <input type="hidden" name="verificationStatus" value={drawerItem.verificationStatus} />
+                    <select
+                      aria-label="Target project for dataset"
+                      name="projectId"
+                      defaultValue={projects[0]?.id ?? ""}
+                      className="h-9 flex-1 rounded-lg border border-cyan-400/20 bg-[#060d1b] px-2.5 text-xs text-slate-100"
+                    >
+                      {projects.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.title}
+                        </option>
+                      ))}
+                    </select>
+                    <Button type="submit" size="sm" disabled={isPending}>
+                      Save to project
+                    </Button>
+                  </form>
+                )}
+              </div>
+            ) : null}
           </div>
         </div>
       ) : null}

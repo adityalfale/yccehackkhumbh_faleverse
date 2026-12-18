@@ -31,6 +31,7 @@ async function DatasetsContent() {
       userName={context.profile?.full_name ?? null}
       role={context.profile?.role ?? null}
       reducedMotion={context.preferences?.reduced_motion ?? false}
+      initialProjects={evidence.projects}
       initialDatasets={evidence.datasets}
       initialBookmarks={evidence.bookmarks}
     />

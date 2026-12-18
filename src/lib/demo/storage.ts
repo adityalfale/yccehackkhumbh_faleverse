@@ -511,6 +511,10 @@ export function addDemoReportMetricsInStorage(
     evaluationPeriod: string;
     sampleCount: number | null;
     publicationSource: string;
+    evaluationMethod?: string;
+    evaluationDate?: string;
+    trainingPeriod?: string;
+    sourceCitation?: string;
     limitations: string;
     verificationStatus: EvaluationVerificationStatus;
   },
@@ -530,6 +534,10 @@ export function addDemoReportMetricsInStorage(
     evaluation_period: input.evaluationPeriod || "Unavailable",
     sample_count: input.sampleCount,
     publication_source: input.publicationSource,
+    evaluation_method: input.evaluationMethod || "Unavailable",
+    evaluation_date: input.evaluationDate || "Unavailable",
+    training_period: input.trainingPeriod || "Unavailable",
+    source_citation: input.sourceCitation || input.publicationSource,
     limitations: input.limitations,
     verification_status: input.verificationStatus,
     created_at: now,
@@ -552,6 +560,7 @@ export function createDemoReportInStorage(
     reportType: ReportType;
     visibility: ReportVisibility;
     isExportable: boolean;
+    isDraft?: boolean;
   },
 ): ResearchReportRow {
   const current = readDemoWorkspace(session);
@@ -563,10 +572,13 @@ export function createDemoReportInStorage(
     title: input.title,
     summary: input.summary,
     report_type: input.reportType,
-    visibility: input.visibility,
+    visibility: input.isDraft ? "private" : input.visibility,
     is_exportable: input.isExportable,
-    aggregate_metadata: { mode: "demo" },
-    published_at: now,
+    aggregate_metadata: {
+      mode: "demo",
+      status: input.isDraft ? "draft" : "published",
+    },
+    published_at: input.isDraft ? null : now,
     created_at: now,
     updated_at: now,
   };
@@ -578,7 +590,7 @@ export function createDemoReportInStorage(
       {
         id: `demo-log-${Date.now()}`,
         actor_id: session.sessionId,
-        action: "demo.report_generated",
+        action: input.isDraft ? "demo.report_draft_saved" : "demo.report_generated",
         resource_type: "research_reports",
         resource_id: row.id,
         metadata: { title: row.title },
@@ -588,6 +600,70 @@ export function createDemoReportInStorage(
     ].slice(0, 50),
   });
   return row;
+}
+
+export function updateDemoReportInStorage(
+  session: DemoSession,
+  input: {
+    reportId: string;
+    title: string;
+    summary: string;
+    reportType: ReportType;
+    visibility: ReportVisibility;
+    saveMode: "publish" | "draft" | "archive";
+  },
+): ResearchReportRow | null {
+  const current = readDemoWorkspace(session);
+  const now = new Date().toISOString();
+  let updatedRow: ResearchReportRow | null = null;
+
+  const reports = current.reports.map((r) => {
+    if (r.id !== input.reportId) return r;
+    const prevMeta =
+      typeof r.aggregate_metadata === "object" && r.aggregate_metadata !== null
+        ? (r.aggregate_metadata as Record<string, unknown>)
+        : {};
+    updatedRow = {
+      ...r,
+      title: input.title,
+      summary: input.summary,
+      report_type: input.reportType,
+      visibility: input.saveMode === "draft" ? "private" : input.visibility,
+      aggregate_metadata: {
+        ...prevMeta,
+        status:
+          input.saveMode === "archive"
+            ? "archived"
+            : input.saveMode === "draft"
+              ? "draft"
+              : "published",
+      },
+      published_at:
+        input.saveMode === "publish" ? (r.published_at ?? now) : null,
+      updated_at: now,
+    };
+    return updatedRow;
+  });
+
+  if (!updatedRow) return null;
+
+  writeDemoWorkspace({
+    ...current,
+    reports,
+    activityLogs: [
+      {
+        id: `demo-log-${Date.now()}`,
+        actor_id: session.sessionId,
+        action: `demo.report_${input.saveMode}`,
+        resource_type: "research_reports",
+        resource_id: input.reportId,
+        metadata: { title: input.title },
+        created_at: now,
+      },
+      ...current.activityLogs,
+    ].slice(0, 50),
+  });
+  return updatedRow;
 }
 
 export function toggleDemoBookmarkInStorage(

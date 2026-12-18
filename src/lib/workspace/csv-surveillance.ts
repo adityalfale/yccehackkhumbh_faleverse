@@ -348,11 +348,18 @@ function escapeCsvCell(value: string | number | null | undefined): string {
   if (value === null || value === undefined) {
     return "";
   }
-  const str = String(value);
-  if (str.includes(",") || str.includes('"') || str.includes("\n")) {
-    return `"${str.replace(/"/g, '""')}"`;
+  const raw = String(value);
+  // Prevent spreadsheet-formula injection when exported CSV is opened in Excel/Sheets
+  const safeStr = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  if (
+    safeStr.includes(",") ||
+    safeStr.includes('"') ||
+    safeStr.includes("\n") ||
+    safeStr.includes("\r")
+  ) {
+    return `"${safeStr.replace(/"/g, '""')}"`;
   }
-  return str;
+  return safeStr;
 }
 
 export function serializeRowsToCsv(

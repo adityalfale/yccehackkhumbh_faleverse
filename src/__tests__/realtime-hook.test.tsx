@@ -64,7 +64,7 @@ describe("useBioScopeRealtime", () => {
 
     const { result, unmount } = renderHook(() => useBioScopeRealtime(true));
     expect(result.current.status).toBe("connecting");
-    expect(mockChannelObj.on).toHaveBeenCalledTimes(2);
+    expect(mockChannelObj.on).toHaveBeenCalledTimes(4);
 
     act(() => {
       subscribeHandler?.("SUBSCRIBED");

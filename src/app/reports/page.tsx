@@ -33,6 +33,10 @@ async function ReportsContent() {
       reducedMotion={context.preferences?.reduced_motion ?? false}
       initialProjects={evidence.projects}
       initialReports={evidence.reports}
+      initialPublications={evidence.publications}
+      initialDatasets={evidence.datasets}
+      initialSurveillance={evidence.surveillance}
+      initialMetrics={evidence.metrics}
     />
   );
 }

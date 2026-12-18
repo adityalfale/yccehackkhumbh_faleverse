@@ -279,6 +279,30 @@ export const reportMetricsSchema = z.object({
     .trim()
     .min(2, "Publication source is required.")
     .max(300),
+  evaluationMethod: z
+    .string()
+    .trim()
+    .max(160)
+    .optional()
+    .default("Unavailable"),
+  evaluationDate: z
+    .string()
+    .trim()
+    .max(60)
+    .optional()
+    .default("Unavailable"),
+  trainingPeriod: z
+    .string()
+    .trim()
+    .max(100)
+    .optional()
+    .default("Unavailable"),
+  sourceCitation: z
+    .string()
+    .trim()
+    .max(500)
+    .optional()
+    .default(""),
   limitations: z.string().trim().max(2000).optional().default(""),
   verificationStatus: z
     .enum(["published_result", "unavailable_evaluation"])
@@ -304,4 +328,18 @@ export const createReportSchema = z.object({
     .enum(["private", "project", "authorized_analysts"])
     .default("project"),
   isExportable: z.boolean().default(true),
+  isDraft: z.boolean().optional().default(false),
+});
+
+export const updateReportSchema = z.object({
+  reportId: z.string().min(1, "Missing report identifier."),
+  title: z.string().trim().min(2).max(200),
+  summary: z.string().trim().min(10).max(4000),
+  reportType: z.enum([
+    "aggregate_summary",
+    "educational_anatomy",
+    "public_health_brief",
+  ]),
+  visibility: z.enum(["private", "project", "authorized_analysts"]),
+  saveMode: z.enum(["publish", "draft", "archive"]).default("publish"),
 });
